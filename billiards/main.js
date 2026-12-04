@@ -1161,7 +1161,7 @@
     const n = cfg.mode === '8ball' ? (ids.length >= 3 ? 4 : 2) : Math.min(4, Math.max(2, ids.length));
     ses.seats = Array.from({ length: n }, (_, i) => ids[i] ? { uid: ids[i], name: (pl[ids[i]] || {}).name || `친구${i + 1}`, em: '🙂', ctrl: ids[i] === net.uid ? 'me' : 'remote' } : { uid: null, name: '🐱 중급 AI', em: '🐱', ctrl: 'ai', tier: 'normal' });
     ses.s = B.create({ mode: cfg.mode, players: n, target: cfg.target, finish3c: !!cfg.finish3c, seed: rand32() });
-    ses.gid++; ses.no = 0; ses.hist = []; ses.cf = null; ses.rdy = new Set(); ses.pick = {}; ses.lastTurn = -1; ses.last = null; ses.anim = null; ses.waiting = false; ses.spectator = false;
+    ses.gid++; ses.no = 0; ses.hist = []; ses.cf = null; ses.rdy = new Set(); ses.pick = {}; ses.lastTurn = -1; ses.last = null; ses.anim = null; ses.waiting = false; ses.spectator = !ses.seats.some(x => x.uid === net.uid);
     ses.rec = mkRec(ses); ses.lastRec = null;
   }
   // 방장: 같은 방에서 다음 판 — 앉았던 사람 중 아직 방에 있는 사람 + 방장이 체크한 구경꾼 (최대 4명)

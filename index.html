@@ -399,11 +399,51 @@ button { font: inherit; cursor: pointer; }
   background: rgba(102, 192, 244, 0.12);
   color: #fff;
 }
+.cat-btn:focus-visible {
+  outline: 2px solid var(--steam-blue);
+  outline-offset: 2px;
+}
 .cat-btn.active {
   background: var(--steam-blue-d);
   color: #fff;
   box-shadow: 0 3px 10px rgba(26, 159, 255, 0.35);
 }
+.cat-btn.tv-tab {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(16, 185, 129, 0.11);
+  color: #a7f3d0;
+}
+.cat-btn.tv-tab:hover { background: rgba(16, 185, 129, 0.22); color: #fff; }
+.cat-btn.tv-tab.active {
+  background: linear-gradient(135deg, #059669, #0d9488);
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(16, 185, 129, 0.38);
+}
+.cat-btn.cast-tab {
+  border-color: rgba(125, 211, 252, 0.35);
+  background: rgba(56, 189, 248, 0.11);
+  color: #bae6fd;
+}
+.cat-btn.cast-tab:hover { background: rgba(56, 189, 248, 0.22); color: #fff; }
+.cat-btn.cast-tab.active {
+  background: linear-gradient(135deg, #0284c7, #4f46e5);
+  border-color: rgba(186, 230, 253, 0.65);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.38);
+}
+.tv-tip {
+  margin: -6px 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(102, 192, 244, 0.32);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(26, 159, 255, 0.1));
+  color: #e0f2fe;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tv-tip[hidden] { display: none; }
+.tv-tip b { color: #fff; }
 .view-switch {
   display: flex;
   gap: 4px;
@@ -453,6 +493,17 @@ button { font: inherit; cursor: pointer; }
   background: rgba(15, 23, 34, 0.85); border: 1px solid rgba(255, 255, 255, 0.14);
   color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
 }
+.cap-tv {
+  position: absolute; bottom: 6px; left: 6px;
+  background: rgba(10, 18, 28, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e2e8f0; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+  letter-spacing: -0.01em;
+}
+.cap-tv.same { border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7; }
+.cap-tv.both { border-color: rgba(167, 139, 250, 0.55); color: #ddd6fe; }
+.cap-tv.cast { border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+.cap-tv.solo { border-color: rgba(148, 163, 184, 0.4); color: #cbd5e1; }
 .cap-body { padding: 8px 10px 10px; display: grid; gap: 2px; min-width: 0; }
 .cap-title { font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 5px; min-width: 0; }
 .cap-title span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -787,17 +838,20 @@ button { font: inherit; cursor: pointer; }
   <div class="hero-thumbs" id="heroThumbs"></div>
 
   <div class="toolbar">
-    <div class="cat-tabs" id="catTabs">
-      <button class="cat-btn active" data-cat="groups">📂 모음 (추천)</button>
-      <button class="cat-btn" data-cat="all">🎮 전체</button>
-      <button class="cat-btn" data-cat="trad">♟️ 전통 · 전략</button>
-      <button class="cat-btn" data-cat="card">♠️ 카드 · 베팅</button>
-      <button class="cat-btn" data-cat="boardparty">🎲 보드 · 파티</button>
-      <button class="cat-btn" data-cat="action">⚡ 액션 · 스포츠</button>
-      <button class="cat-btn" data-cat="brain">🧠 두뇌 · 지니어스</button>
-      <button class="cat-btn" data-cat="friend">👥 친구랑</button>
+    <div class="cat-tabs" id="catTabs" role="group" aria-label="게임 분류 및 TV 플레이 방식">
+      <button class="cat-btn active" type="button" data-cat="groups" aria-pressed="true">📂 모음 (추천)</button>
+      <button class="cat-btn" type="button" data-cat="all" aria-pressed="false">🎮 전체</button>
+      <button class="cat-btn tv-tab" type="button" data-cat="tv_same" aria-pressed="false">📺 TV 1대 함께</button>
+      <button class="cat-btn cast-tab" type="button" data-cat="tv_cast" aria-pressed="false">📡 폰 플레이 · TV 중계</button>
+      <button class="cat-btn" type="button" data-cat="trad" aria-pressed="false">♟️ 전통 · 전략</button>
+      <button class="cat-btn" type="button" data-cat="card" aria-pressed="false">♠️ 카드 · 베팅</button>
+      <button class="cat-btn" type="button" data-cat="boardparty" aria-pressed="false">🎲 보드 · 파티</button>
+      <button class="cat-btn" type="button" data-cat="action" aria-pressed="false">⚡ 액션 · 스포츠</button>
+      <button class="cat-btn" type="button" data-cat="brain" aria-pressed="false">🧠 두뇌 · 지니어스</button>
+      <button class="cat-btn" type="button" data-cat="friend" aria-pressed="false">👥 친구랑</button>
     </div>
   </div>
+  <div class="tv-tip" id="tvTip" hidden></div>
 
   <section class="grid" id="grid"><p style="color:var(--muted)">게임 목록을 불러오는 중…</p></section>
 
@@ -811,8 +865,8 @@ button { font: inherit; cursor: pointer; }
       <p>KataGo 소형 신경망(바둑), Quintet 위협 탐색(오목), PPO 1,000만 스텝 셀프플레이(지렁이), 기댓값 화투 AI(고스톱) 등 각 게임마다 특화된 AI와 대결하거나 AI끼리 싸우는 모습을 구경할 수 있습니다.</p>
     </div>
     <div class="info-box">
-      <h4>📱 모바일 & PC 크로스 플레이</h4>
-      <p>휴대폰 세로·가로 화면과 데스크톱 키보드·마우스를 모두 지원합니다. 게임에 들어가서 <b>혼자 · 한 기기 · 친구랑</b> 중에 고르면 돼요.</p>
+      <h4>📺 TV 한 화면 &amp; TV 중계 파티</h4>
+      <p><b>📺 TV 1대</b> 게임은 거실 TV(PC) 하나로 함께 플레이하고, 숨은 패·개별 조작이 필요한 <b>📱 폰 · 📡중계</b> 게임은 PC를 TV에 연결해 <b>📺 TV 중계 방</b>을 열고 QR을 띄우면 각자 폰으로 패가 안 새고 함께 즐길 수 있어요.</p>
     </div>
   </section>
   <p class="cost-note">🖥️ 서버·통신 비용은 베니가 내고 있어요. 재밌게 하셨다면 <button type="button" id="coffeeBtn">☕ 커피 사 주기</button><button type="button" id="admFootBtn" style="margin-left:10px;opacity:.65">👑 관리자</button></p>
@@ -863,8 +917,8 @@ button { font: inherit; cursor: pointer; }
 <script src="common/mistakes.js?v=2"></script>
 <script src="common/me.js?v=19"></script>
 <script src="common/rank.js?v=16"></script>
-<script src="common/arena-mock.js?v=9"></script>
-<script src="common/arena.js?v=15"></script>
+<script src="common/arena-mock.js?v=11"></script>
+<script src="common/arena.js?v=17"></script>
 <script src="common/bank.js?v=14"></script>
 <script>
 (() => {
@@ -1752,6 +1806,14 @@ button { font: inherit; cursor: pointer; }
     if (++brandTaps >= 3) { brandTaps = 0; if (window.Gate && Gate.adminLoginPrompt) Gate.adminLoginPrompt(); }
   });
 
+  const TV_META = {
+    same: { cls: "same", badge: "📺 TV 1대", full: "📺 TV 1대 함께 (한 기기) · 📡 TV 중계도 가능" },
+    both: { cls: "both", badge: "📺 TV · 📱 폰", full: "📺 공개판은 TV 1대 · 심리전은 📱 각자 폰 + 📡 TV 중계" },
+    cast: { cls: "cast", badge: "📱 폰 · 📡중계", full: "📱 각자 폰으로 플레이 · PC→TV 📡 중계(패 가림)" },
+    solo: { cls: "solo", badge: "🧍 혼자", full: "🧍 혼자 플레이 전용" },
+  };
+  const tvOf = g => TV_META[(g && g.tv) || "cast"] || TV_META.cast;
+
   function renderFeatured() {
     // 추천·대표 = 실제로 많이 한 게임 위에서부터 7개 (games 는 이미 판 수 순 — 11-01 베니 님: 냥도쿠처럼 많이 한 게임이 빠지지 않게)
     const featuredList = games.slice(0, 7);
@@ -1759,11 +1821,13 @@ button { font: inherit; cursor: pointer; }
     const cur = featuredList.find(g => g.id === featuredId) || featuredList[0];
     featuredId = cur.id;
     const stat = readStat(cur.id);
+    const tm = tvOf(cur);
     
     $("heroBox").innerHTML = `
       <a class="hero-art" href="${cur.url}">
         ${capsuleSvg(cur.id)}
         <span class="hero-art-badge">FEATURED · ${cur.players || "1~4명"}</span>
+        <span class="cap-tv ${tm.cls}">${tm.badge}</span>
       </a>
       <div class="hero-info">
         <div>
@@ -1775,7 +1839,7 @@ button { font: inherit; cursor: pointer; }
         </div>
         <p class="hero-desc">${cur.desc}</p>
         <div class="hero-meta">
-          <div><span>지원 모드</span><b>${(cur.modes || ["혼자", "친구랑"]).join(" · ")}</b></div>
+          <div><span>TV · 플레이 방식</span><b>${tm.full}</b></div>
           <div><span>탑재 AI / 내 기록</span><b data-hstat="${cur.aiTech || "규칙 + 탐색 AI"}">${stat || cur.aiTech || "규칙 + 탐색 AI"}</b></div>
         </div>
         <div class="hero-actions">
@@ -1802,6 +1866,8 @@ button { font: inherit; cursor: pointer; }
   function filteredGames() {
     return games.filter(g => {
       const grp = GROUP_OF[g.id] || g.category;
+      if (activeCat === "tv_same" && g.tv !== "same" && g.tv !== "both") return false;
+      if (activeCat === "tv_cast" && g.tv !== "cast" && g.tv !== "both") return false;
       if (activeCat === "trad" && grp !== "trad") return false;
       if (activeCat === "card" && grp !== "card") return false;
       if (activeCat === "boardparty" && grp !== "boardparty") return false;
@@ -1809,7 +1875,8 @@ button { font: inherit; cursor: pointer; }
       if (activeCat === "brain" && grp !== "brain") return false;
       if (activeCat === "friend" && !(g.tags || []).includes("친구랑")) return false;
       if (searchQ) {
-        const hay = `${g.name} ${g.subtitle || ""} ${g.desc} ${(g.tags || []).join(" ")} ${g.aiTech || ""}`.toLowerCase();
+        const tm = tvOf(g);
+        const hay = `${g.name} ${g.subtitle || ""} ${g.desc} ${(g.tags || []).join(" ")} ${g.aiTech || ""} ${tm.badge} ${tm.full}`.toLowerCase();
         if (!hay.includes(searchQ)) return false;
       }
       return true;
@@ -1818,9 +1885,10 @@ button { font: inherit; cursor: pointer; }
 
   function gameCardHtml(g) {
     const stat = readStat(g.id);
+    const tm = tvOf(g);
     return `
       <a class="capsule" href="${g.url}">
-        <span class="cap-art">${capsuleSvg(g.id)}<span class="cap-badge">${g.players || "1~2명"}</span></span>
+        <span class="cap-art">${capsuleSvg(g.id)}<span class="cap-badge">${g.players || "1~2명"}</span><span class="cap-tv ${tm.cls}">${tm.badge}</span></span>
         <span class="cap-body">
           <b class="cap-title${g.name.length >= 9 ? " long" : ""}"><span>${g.emoji || "🎮"}</span><span>${g.name}</span></b>
           <span class="cap-sub">${g.subtitle || ""}</span>
@@ -1843,6 +1911,18 @@ button { font: inherit; cursor: pointer; }
 
   function renderCatalog() {
     const grid = $("grid");
+    const tip = $("tvTip");
+    if (tip) {
+      if (activeCat === "tv_same") {
+        tip.hidden = false;
+        tip.innerHTML = "📺 <b>TV(PC) 1대만으로 함께</b> 할 수 있는 게임이에요 — 게임에 들어가 <b>한 기기</b> 탭을 고르세요. 원하면 <b>친구랑 → 📺 TV 중계 방</b>으로 폰들과 붙을 수도 있어요.";
+      } else if (activeCat === "tv_cast") {
+        tip.hidden = false;
+        tip.innerHTML = "📡 <b>각자 폰으로 플레이 + TV 중계</b>에 어울리는 게임이에요 — TV 연결 PC에서 <b>친구랑 → 📺 TV 중계 방 만들기</b>를 누르면 QR 코드가 뜨고, 참가자 숨은 패는 TV에 가려져요!";
+      } else {
+        tip.hidden = true;
+      }
+    }
     if (activeCat === "groups" && !searchQ) {
       const byId = Object.fromEntries(games.map(g => [g.id, g]));
       const standalone = ["nyang", "gostop", "genius", "survival", "brain", "escape"].map(id => byId[id]).filter(Boolean);
@@ -1889,7 +1969,11 @@ button { font: inherit; cursor: pointer; }
   $("catTabs").addEventListener("click", e => {
     const b = e.target.closest(".cat-btn");
     if (!b) return;
-    $("catTabs").querySelectorAll(".cat-btn").forEach(x => x.classList.toggle("active", x === b));
+    $("catTabs").querySelectorAll(".cat-btn").forEach(x => {
+      const on = x === b;
+      x.classList.toggle("active", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
     activeCat = b.dataset.cat;
     renderCatalog(); loadStatsSoon();
   });

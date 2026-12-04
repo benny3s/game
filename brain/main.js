@@ -234,9 +234,9 @@
   }
 
   function maybeSubmitFriendRank(force = false) {
-    if (!run || run.mode !== "friend" || run.rankSent || run.myTotal == null) return;
+    if (!run || run.mode !== "friend" || run.spec || run.rankSent || run.myTotal == null) return;
     const players = (arenaCtl && arenaCtl.players) || (arenaCtl && arenaCtl.net && arenaCtl.net.players) || {};
-    const uids = Object.keys(players);
+    const uids = Object.keys(players).filter(u => !(players[u] && players[u].watch));
     const others = uids.filter(u => u !== myUid);
     const allDone = others.every(u => run.scoreMap[u] && run.scoreMap[u].total != null);
     if (!allDone && !force) return;
@@ -270,7 +270,8 @@
     if (!run || run.mode !== "friend") { bar.innerHTML = ""; return; }
     const players = (arenaCtl && arenaCtl.players) || (arenaCtl && arenaCtl.net && arenaCtl.net.players) || {};
     const qTotal = (run.questions && run.questions.length) || 8;
-    bar.innerHTML = Object.entries(players).map(([uid, p]) => {
+    const seated = Object.entries(players).filter(([, p]) => !(p && p.watch));
+    bar.innerHTML = seated.map(([uid, p]) => {
       const sc = run.scoreMap[uid] || { done: 0, ok: 0, total: null };
       const done = clampNum(sc.done, qTotal);
       const ok = clampNum(sc.ok, qTotal);
@@ -278,6 +279,30 @@
       const txt = tot != null ? `${tot}점 완료` : `${done}/${qTotal} · ${ok}정답`;
       return `<span class="sc-pill${uid === myUid ? " me" : ""}">${esc(p.name || uid)} · <b>${txt}</b></span>`;
     }).join("");
+    if (run.spec) renderSpecBoard();
+  }
+  function renderSpecBoard() {
+    if (!run || !run.spec) return;
+    const players = (arenaCtl && arenaCtl.players) || (arenaCtl && arenaCtl.net && arenaCtl.net.players) || {};
+    const qTotal = (run.questions && run.questions.length) || 8;
+    const rows = Object.entries(players).filter(([, p]) => !(p && p.watch)).map(([uid, p]) => {
+      const sc = run.scoreMap[uid] || { done: 0, ok: 0, total: null };
+      const done = clampNum(sc.done, qTotal), ok = clampNum(sc.ok, qTotal);
+      const tot = sc.total == null ? null : clampNum(sc.total, 100);
+      return { name: (p && p.name) || uid, done, ok, tot };
+    }).sort((a, b) => (b.tot ?? -1) - (a.tot ?? -1) || b.ok - a.ok || b.done - a.done);
+    const doneCnt = rows.filter(r => r.tot != null).length;
+    $("playSub").textContent = `📺 TV 실시간 중계 · ${doneCnt}/${rows.length}명 완료`;
+    $("stage").innerHTML = `<article class="br-qcard" style="display:grid;gap:12px">
+      <div class="br-qmeta"><span class="br-tag">📺 TV 실시간 중계</span><span>${qTotal}문제 · ${run.tier === "easy" ? "🐣 초급" : run.tier === "hard" ? "🐯 고급" : "🐱 중급"}</span></div>
+      <h3 class="br-qtitle" style="margin:0">실시간 두뇌 대결 순위표</h3>
+      <div style="display:grid;gap:8px">${rows.map((r, i) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
+          <b>${["🥇", "🥈", "🥉"][i] || `${i + 1}위`} ${esc(r.name)}</b>
+          <span>${r.tot != null ? `<b style="color:#fbbf24">${r.tot}점</b> (${r.ok}/${qTotal} 정답 · 완료)` : `${r.done}/${qTotal} 풀이 중 · ${r.ok}정답`}</span>
+        </div>`).join("") || `<p style="color:var(--soft)">참가자를 기다리고 있어요…</p>`}</div>
+      <p style="margin:0;color:var(--soft);font-size:13px">참가자들이 각자 폰으로 같은 8문제를 풀고 있어요. 정답과 점수가 실시간으로 올라와요.</p>
+    </article>`;
   }
 
   function renderQuestion() {
@@ -721,6 +746,19 @@
           net.send({ t: "hello" }, true);
         }
       },
+      onLobby: () => {
+        clearMemTimer();
+        if (coachBtnCtl) { coachBtnCtl.destroy(); coachBtnCtl = null; }
+        if (coach) { coach.destroy(); coach = null; }
+        arenaOffs.forEach(f => { try { f(); } catch (e) {} });
+        arenaOffs = [];
+        run = null;
+        $("play").hidden = true;
+        $("home").closest(".wrap").hidden = false;
+      },
+      onLeave: () => {
+        if (run && run.mode === "friend") leavePlay();
+      },
     };
   }
 
@@ -730,9 +768,12 @@
     const qs = B.generateExam(seed, matchTier);
     const sc = Object.create(null);
     if (prevMap) Object.entries(prevMap).forEach(([k, v]) => { if (k !== "__proto__") sc[k] = v; });
-    sc[myUid] = { done: 0, ok: 0, total: null };
+    const players = (arenaCtl && arenaCtl.net && arenaCtl.net.players) || (arenaCtl && arenaCtl.players) || {};
+    const spec = !!(players[myUid] && players[myUid].watch);
+    if (!spec) sc[myUid] = { done: 0, ok: 0, total: null };
     run = {
       mode: "friend",
+      spec,
       seed,
       tier: matchTier,
       questions: qs,
@@ -745,8 +786,9 @@
       rankSent: false,
       scoreMap: sc,
     };
-    enterPlay("친구랑 두뇌 대결", `1 / ${qs.length} 문제`);
-    renderQuestion();
+    enterPlay(spec ? "📺 베니 두뇌 랩 중계" : "친구랑 두뇌 대결", spec ? "📺 TV 실시간 중계" : `1 / ${qs.length} 문제`);
+    renderScores();
+    if (!spec) renderQuestion();
   }
 
   function openFriendLobby() {

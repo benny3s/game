@@ -205,7 +205,7 @@
   //  again: 같은 방에서 다음 판 — 앉았던 사람 중 아직 있는 사람 + 방장이 체크한 구경꾼 (최대 4명)
   function makeGo(net, again) {
     const c = (net.meta && net.meta.cfg) || {}, pl = net.players || {}, host = (net.meta && net.meta.host) || net.uid;
-    let ids = Object.keys(pl).sort((a, b) => (b === host) - (a === host) || (pl[a].t || 0) - (pl[b].t || 0));
+    let ids = Object.keys(pl).filter(u => !(pl[u] && pl[u].watch)).sort((a, b) => (b === host) - (a === host) || (pl[a].t || 0) - (pl[b].t || 0));
     if (again && G && G.o.kind === 'online') {
       const prev = G.o.seats.filter(u => u && pl[u]);
       ids = prev.concat(ids.filter(u => !prev.includes(u) && RM.pick[u]));

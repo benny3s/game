@@ -127,6 +127,8 @@ const Arena = (() => {
   const now = () => Date.now() + offset;                                     // 서버 시계 (카운트다운을 모두 같게)
   const code4 = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
   const cleanCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+  const seatedCount = pl => Object.values(pl || {}).filter(p => !(p && p.watch)).length;
+  const watchCount = pl => Object.values(pl || {}).filter(p => !!(p && p.watch)).length;
 
   // ── 🔒 방 제목·비밀번호 도우미
   const cleanTitle = s => String(s || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 20);
@@ -245,8 +247,9 @@ const Arena = (() => {
     if (title) meta.title = title;
     if (pw) { meta.lock = true; accTok[code] = tok; }
     let mine = { name: String(settings.name || "방장").slice(0, 12), ...(settings.me || {}) };
+    if (settings.watch) mine.watch = 1;
     const label = settings.label || (() => "");
-    let players = {}, closed = false;
+    let players = { [user.uid]: { ...mine } }, closed = false;
     // 🔒 비밀번호 방: 확인값(gate)은 방 정보(meta.lock)와 함께 — 이미 앉은 사람(방장이 나중에 건 경우)에게는 통과증(pass)도 줌
     const writeGate = async () => {
       if (!pw) return;
@@ -259,7 +262,10 @@ const Arena = (() => {
     await writeGate();
     room.onDisconnect().remove();
     await room.child(`players/${user.uid}`).set({ ...mine, t: TS() });
-    const writeIdx = () => idx.set({ h: mine.name, n: Object.keys(players).length || 1, max: meta.max, ph: meta.phase, m: String(label(meta.cfg) || "").slice(0, 40), t: TS(), ...(title ? { ti: title } : {}), ...(pw ? { lk: 1 } : {}) }).catch(() => {});
+    const writeIdx = () => {
+      const n = seatedCount(players), w = watchCount(players);
+      return idx.set({ h: mine.name, n, ...(w ? { w } : {}), max: meta.max, ph: meta.phase, m: String(label(meta.cfg) || "").slice(0, 40), t: TS(), ...(title ? { ti: title } : {}), ...(pw ? { lk: 1 } : {}) }).catch(() => {});
+    };
     idx.onDisconnect().remove(); writeIdx();
     E.emit("meta", meta);
     // 방장 인터넷이 잠깐 끊겨 방이 지워졌다가 다시 연결되면: 방 정보와 내 자리를 다시 써 둠 (친구들은 스스로 다시 앉음)
@@ -343,7 +349,18 @@ const Arena = (() => {
       get relaying() { return needRelay(); },
       setPhase(phase, cfg) { meta = { ...meta, phase, cfg: cfg === undefined ? meta.cfg : cfg }; writeIdx(); E.emit("meta", meta); return room.child("meta").update({ phase, cfg: meta.cfg }); },
       setMeta(p) { meta = { ...meta, ...p }; writeIdx(); E.emit("meta", meta); return room.child("meta").update(p); },
-      setMe(p) { mine = { ...mine, ...p }; if (p.name) writeIdx(); return room.child(`players/${user.uid}`).update(p); },
+      setMe(p) {
+        const patch = { ...(p || {}) };
+        if ("watch" in patch && !patch.watch) { delete mine.watch; patch.watch = null; }
+        else if (patch.watch) { mine.watch = 1; patch.watch = 1; }
+        for (const k of Object.keys(patch)) if (k !== "watch") mine[k] = patch[k];
+        if (players[user.uid]) {
+          players[user.uid] = { ...players[user.uid], ...patch };
+          if (patch.watch === null) delete players[user.uid].watch;
+        }
+        if ("name" in patch || "watch" in patch) writeIdx();
+        return room.child(`players/${user.uid}`).update(patch);
+      },
       setPlayer(uid, p) { return room.child(`players/${uid}`).update(p); },     // 자리·팀 정하기 (방장만)
       kick(uid) { passRef.child(uid).remove().catch(() => {}); return room.child(`players/${uid}`).remove(); },
       // 방 제목·비밀번호 바꾸기 (방장만): { title?, pw? } — pw "" = 비밀번호 없애기. 이미 앉은 사람은 그대로 (다시 앉을 때도 안 물음)
@@ -393,7 +410,7 @@ const Arena = (() => {
     const seated = !!pl[user.uid];
     // 이미 앉아 있던 자리(새로 고침·다시 들어오기)는 같은 사람으로 이어서
     if (seated) {}
-    else if (Object.keys(pl).length >= (meta0.max || 2) && !settings.watch) throw new Error(`방이 꽉 찼어요 (최대 ${meta0.max || 2}명)`);
+    else if (seatedCount(pl) >= (meta0.max || 2) && !settings.watch) throw new Error(`방이 꽉 찼어요 (최대 ${meta0.max || 2}명)`);
     // 🔒 비밀번호 방(구경도 마찬가지): 열쇠(방금 친 비밀번호 · 초대 링크 토큰 · 이 탭이 전에 통과한 열쇠)를 pass 에 써 보고, 규칙이 받아 주면 통과
     let key = "";
     const passRef = db().ref(`${ROOT}${game}/pass/${code}/${user.uid}`);
@@ -480,7 +497,13 @@ const Arena = (() => {
         return true;
       },
       watchShared(key, cb) { S.on(room.child("shared/" + key), "value", s => cb(s.val())); },
-      setMe(p) { mine = { ...mine, ...p }; return room.child(`players/${user.uid}`).update(p); },
+      setMe(p) {
+        const patch = { ...(p || {}) };
+        if ("watch" in patch && !patch.watch) { delete mine.watch; patch.watch = null; }
+        else if (patch.watch) { mine.watch = 1; patch.watch = 1; }
+        for (const k of Object.keys(patch)) if (k !== "watch") mine[k] = patch[k];
+        return room.child(`players/${user.uid}`).update(patch);
+      },
       get gone() { return left; },
       chat(text) { return room.child("chat").push({ u: user.uid, n: mine.name, m: String(text).slice(0, 120), t: TS() }); },
       leave() {
@@ -500,7 +523,7 @@ const Arena = (() => {
     const rows = await Promise.all(Object.keys(idx).slice(0, 40).map(async code => {
       const [m, p] = await Promise.all([base.child(`rooms/${code}/meta`).get(), base.child(`rooms/${code}/players`).get()]);
       const meta = m.val(), players = p.val() || {};
-      return { code, ...idx[code], n: Object.keys(players).length, max: (meta && meta.max) || idx[code].max || 2, ph: (meta && meta.phase) || idx[code].ph, ti: (meta && meta.title) || idx[code].ti || "", lk: (meta ? meta.lock : idx[code].lk) ? 1 : 0, empty: !meta || !players[meta.host] };
+      return { code, ...idx[code], n: seatedCount(players), w: watchCount(players), max: (meta && meta.max) || idx[code].max || 2, ph: (meta && meta.phase) || idx[code].ph, ti: (meta && meta.title) || idx[code].ti || "", lk: (meta ? meta.lock : idx[code].lk) ? 1 : 0, empty: !meta || !players[meta.host] };
     }));
     return rows.sort((a, b) => (a.empty - b.empty) || ((b.t || 0) - (a.t || 0)));
   }
@@ -518,6 +541,7 @@ const Arena = (() => {
     if (!r || r.toLowerCase() === "host") return null;
     return cleanCode(r) || null;
   };
+  const watchFromUrl = () => new URLSearchParams(location.search).get("watch") === "1";
 
   // ── 시험용(mock) 방 접근 규칙: 진짜 규칙(gate·pass) 대신 방장 탭이 비밀번호 확인값을 들고 있다가 BroadcastChannel 로 '맞나요?' 에 답함
   //   arena-mock.js(안쪽 mock)는 그대로 두고 host·join·listRooms 만 감싸서 제목·🔒·비밀번호·초대 토큰·기억 동작이 진짜와 같게 시험됨
@@ -583,7 +607,7 @@ const Arena = (() => {
   const sp0 = new URLSearchParams(location.search);
   const MOCK = sp0.has("mock") || sp0.get("arena") === "mock";
   if (MOCK) {
-    if (window.ArenaMock) return mockAccess(window.ArenaMock({ inviteUrl, roomFromUrl, cleanCode }));
+    if (window.ArenaMock) return mockAccess(window.ArenaMock({ inviteUrl, roomFromUrl, watchFromUrl, cleanCode }));
     const mockUid = "mock_" + Math.random().toString(36).slice(2, 8);
     const mockRooms = {};
     return mockAccess({
@@ -591,15 +615,15 @@ const Arena = (() => {
       init: async () => true,
       db: () => null,
       now: () => Date.now(),
-      inviteUrl, roomFromUrl, cleanCode,
+      inviteUrl, roomFromUrl, watchFromUrl, cleanCode,
       listRooms: async (g) => Object.values(mockRooms[g] || {}),
       deleteRoom: async (g, c) => { if (mockRooms[g]) delete mockRooms[g][c]; },
       host: async (game, settings = {}) => {
         const c = code4();
         const E = emitter(["players", "meta"]);
         const meta = { host: mockUid, created: Date.now(), phase: "lobby", cfg: settings.cfg || null, max: settings.max || 2, v: 1 };
-        const players = { [mockUid]: { name: settings.name || "방장", slot: 0, t: Date.now() } };
-        (mockRooms[game] = mockRooms[game] || {})[c] = { code: c, h: settings.name || "방장", n: 1, max: meta.max, ph: "lobby", m: "" };
+        const players = { [mockUid]: { name: settings.name || "방장", slot: 0, ...(settings.watch ? { watch: 1 } : {}), t: Date.now() } };
+        (mockRooms[game] = mockRooms[game] || {})[c] = { code: c, h: settings.name || "방장", n: settings.watch ? 0 : 1, w: settings.watch ? 1 : 0, max: meta.max, ph: "lobby", m: "" };
         setTimeout(() => { E.emit("meta", meta); E.emit("players", players); }, 0);
         return {
           code: c, isHost: true, uid: mockUid, meta, players, connected: true,
@@ -609,7 +633,7 @@ const Arena = (() => {
           peers: () => [],
           setPhase(ph, cfg) { meta.phase = ph; if (cfg !== undefined) meta.cfg = cfg; E.emit("meta", meta); },
           setMeta(p) { Object.assign(meta, p); E.emit("meta", meta); },
-          setMe(p) { Object.assign(players[mockUid], p); E.emit("players", players); },
+          setMe(p) { Object.assign(players[mockUid], p); if ("watch" in p && !p.watch) delete players[mockUid].watch; E.emit("players", players); },
           setShared: () => {},
           watchShared: () => {},
           leave() { if (mockRooms[game]) delete mockRooms[game][c]; E.clear(); },
@@ -629,7 +653,7 @@ const Arena = (() => {
     });
   }
   return {
-    init, host, join, listRooms, deleteRoom, inviteUrl, roomFromUrl, cleanCode, now, GUEST, ROOT, mock: false,
+    init, host, join, listRooms, deleteRoom, inviteUrl, roomFromUrl, watchFromUrl, cleanCode, now, GUEST, ROOT, mock: false,
     db: () => app && app.database(), get uid() { return user && user.uid; }, get ready() { return !!app; },
     get canHost() { return hostFlag; }, get isAdmin() { return adminFlag; },
     getIce: () => ICE, ensureIce: async () => { await loadIce(); return ICE; },

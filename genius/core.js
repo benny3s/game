@@ -42,20 +42,53 @@
   }
 
   // 공정 정보 뷰: 내 손패 + 공개된 상대 남은 흑/백 개수 + 공개 라운드 기록만 노출
+  // seat < 0 이면 구경꾼 / TV 중계 전용 뷰: 양쪽 손패 숫자를 일절 노출하지 않고 공개 색 개수·기록만 전달
   function bwPublicView(st, seat) {
+    const remainOf = s => {
+      let B = 5, W = 4;
+      for (const h of st.history) {
+        const c = s === 0 ? h.c0 : h.c1;
+        if (c === "B") B--; else W--;
+      }
+      if (st.leader === s && st.leadColor) {
+        if (st.leadColor === "B") B--; else W--;
+      }
+      return { B: Math.max(0, B), W: Math.max(0, W), total: Math.max(0, B + W) };
+    };
+    const rem0 = remainOf(0), rem1 = remainOf(1);
+    if (seat !== 0 && seat !== 1) {
+      return {
+        seat: -1,
+        spec: true,
+        round: st.round,
+        myHand: [],
+        scores: st.scores.slice(),
+        leader: st.leader,
+        turn: st.turn,
+        isMyTurn: false,
+        isLeader: false,
+        leadColor: st.leadColor,
+        remain: [rem0, rem1],
+        oppRemain: rem1,
+        history: st.history.map(h => ({
+          round: h.round,
+          leader: h.leader,
+          c0: h.c0,
+          c1: h.c1,
+          winner: h.winner,
+          myTile: null,
+          oppTile: null,
+          t0: st.winner !== null ? h.t0 : null,
+          t1: st.winner !== null ? h.t1 : null,
+        })),
+        winner: st.winner,
+      };
+    }
     const opp = seat ^ 1;
-    let oppB = 4, oppW = 5;
-    // 원래 흑(짝수)은 0,2,4,6,8 -> 5장, 백(홀수)은 1,3,5,7 -> 4장!
-    oppB = 5; oppW = 4;
-    for (const h of st.history) {
-      const oc = opp === 0 ? h.c0 : h.c1;
-      if (oc === "B") oppB--; else oppW--;
-    }
-    if (st.leader === opp && st.leadColor) {
-      if (st.leadColor === "B") oppB--; else oppW--;
-    }
+    const oppRem = opp === 0 ? rem0 : rem1;
     return {
       seat,
+      spec: false,
       round: st.round,
       myHand: st.hands[seat].slice(),
       scores: st.scores.slice(),
@@ -64,7 +97,8 @@
       isMyTurn: st.winner === null && st.turn === seat,
       isLeader: st.leader === seat,
       leadColor: st.leadColor,
-      oppRemain: { B: Math.max(0, oppB), W: Math.max(0, oppW), total: Math.max(0, oppB + oppW) },
+      remain: [rem0, rem1],
+      oppRemain: oppRem,
       // 공정 정보 분리: 진행 중에는 본인(seat) 숫자만 포함, 대국 종료 후에만 복기용 oppTile 공개
       history: st.history.map(h => ({
         round: h.round,

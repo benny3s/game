@@ -1123,9 +1123,13 @@
     return Object.keys(pl).filter(u => !(pl[u] && pl[u].watch)).sort((a, b) => (b === hostUid) - (a === hostUid) || ((pl[a] && pl[a].t) || 0) - ((pl[b] && pl[b].t) || 0));
   }
   function firstSeats(players, hostUid, hostSide) {
-    const o = order(players, hostUid), mate = o.find(u => u !== hostUid) || '';
+    const o = order(players, hostUid);
     const hs = hostSide === 1 || hostSide === '1' ? 1 : hostSide === 'r' ? (Math.random() < 0.5 ? 0 : 1) : 0;
-    return hs === 0 ? [hostUid, mate] : [mate, hostUid];
+    if (o.includes(hostUid)) {
+      const mate = o.find(u => u !== hostUid) || '';
+      return hs === 0 ? [hostUid, mate] : [mate, hostUid];
+    }
+    return [o[0] || '', o[1] || ''];
   }
   function onlinePlayers(seats, me) { return [0, 1].map(c => ({ kind: me === c ? 'human' : 'remote', name: '' })); }
   const cfgLabel = c => `방장 ${c && (c.hostSide === 1 || c.hostSide === '1') ? '한' : c && c.hostSide === 'r' ? '랜덤' : '초'} · ${C.ruleText(c && c.rules)}${c && c.coach ? ' · AI 선생님' : ''}`;

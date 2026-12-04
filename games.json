@@ -23,6 +23,7 @@
       "휴대폰 가능"
     ],
     "url": "gostop/",
+    "tv": "cast",
     "hidden": false,
     "q": 98
   },
@@ -50,6 +51,7 @@
       "휴대폰 가능"
     ],
     "url": "seotda/",
+    "tv": "cast",
     "hidden": false,
     "q": 91
   },
@@ -77,6 +79,7 @@
       "휴대폰 가능"
     ],
     "url": "onecard/",
+    "tv": "cast",
     "hidden": false,
     "q": 88
   },
@@ -104,6 +107,7 @@
       "휴대폰 가능"
     ],
     "url": "poker/",
+    "tv": "cast",
     "hidden": false,
     "q": 92
   },
@@ -131,6 +135,7 @@
       "휴대폰 가능"
     ],
     "url": "baduk/",
+    "tv": "same",
     "hidden": false,
     "q": 90
   },
@@ -158,6 +163,7 @@
       "휴대폰 가능"
     ],
     "url": "omok/",
+    "tv": "same",
     "hidden": false,
     "q": 86
   },
@@ -184,6 +190,7 @@
       "휴대폰 가능"
     ],
     "url": "cube/",
+    "tv": "cast",
     "hidden": false,
     "q": 68
   },
@@ -211,6 +218,7 @@
       "휴대폰 가능"
     ],
     "url": "chess/",
+    "tv": "same",
     "hidden": false,
     "q": 84
   },
@@ -238,6 +246,7 @@
       "휴대폰 가능"
     ],
     "url": "janggi/",
+    "tv": "same",
     "hidden": false,
     "q": 84
   },
@@ -265,6 +274,7 @@
       "혼자도 가능"
     ],
     "url": "yut/",
+    "tv": "same",
     "hidden": false,
     "q": 76
   },
@@ -292,6 +302,7 @@
       "4구·3쿠션"
     ],
     "url": "billiards/",
+    "tv": "same",
     "hidden": false,
     "q": 82
   },
@@ -319,6 +330,7 @@
       "휴대폰 가능"
     ],
     "url": "volley/",
+    "tv": "same",
     "hidden": false,
     "q": 74
   },
@@ -345,6 +357,7 @@
       "휴대폰 가능"
     ],
     "url": "land/",
+    "tv": "cast",
     "hidden": false,
     "q": 70
   },
@@ -370,6 +383,7 @@
       "휴대폰 가능"
     ],
     "url": "nyang/",
+    "tv": "cast",
     "hidden": false,
     "q": 80
   },
@@ -390,10 +404,12 @@
     "featured": false,
     "tags": [
       "강화학습 AI",
+      "친구랑",
       "브라우저",
       "휴대폰 가능"
     ],
     "url": "snake/",
+    "tv": "cast",
     "hidden": false,
     "q": 64
   },
@@ -419,6 +435,7 @@
       "PC"
     ],
     "url": "sc/",
+    "tv": "solo",
     "hidden": false,
     "admin": true,
     "q": 50
@@ -443,6 +460,7 @@
       "휴대폰 가능"
     ],
     "url": "draw/",
+    "tv": "cast",
     "hidden": false,
     "q": 72
   },
@@ -450,12 +468,13 @@
     "id": "catch",
     "name": "베니캐치",
     "subtitle": "한 사람이 그리고 모두가 맞히는 실시간 그림 퀴즈",
-    "desc": "그릴 사람이 제시어 3개 중 하나를 골라 그리면, 그림이 그려지는 대로 모두의 화면에 바로 보여요. 채팅으로 먼저·빨리 맞힐수록 점수가 크고, 시간이 지나면 글자 수 → 초성 → 첫 글자 힌트가 나와요. 한 글자만 틀리면 나에게만 '아까워요!'. 한 기기에서는 TV 하나를 같이 보며 말로 외치고 맞힌 사람 이름을 눌러요. 베니스트레이션과 같은 8색 그림판·제시어.",
+    "desc": "그릴 사람이 제시어 3개 중 하나를 골라 그리면, 그림이 그려지는 대로 모두의 화면에 바로 보여요. 채팅으로 먼저·빨리 맞힐수록 점수가 크고, 시간이 지나면 글자 수 → 초성 → 첫 글자 힌트가 나와요. 한 글자만 틀리면 나에게만 '아까워요!'. TV에 PC를 연결해 중계 방으로 띄워 두고 각자 폰으로 참여하면 거실 파티 게임으로 딱 좋아요. 베니스트레이션과 같은 8색 그림판·제시어.",
     "emoji": "🖍️",
     "category": "party",
     "players": "2~8명",
     "modes": [
-      "친구랑 온라인"
+      "친구랑 온라인",
+      "📡 TV 중계"
     ],
     "aiTech": "그림 맞히기 (실시간 획 전송 · 초성 힌트)",
     "accent": "#7a62e0",
@@ -466,6 +485,7 @@
       "휴대폰 가능"
     ],
     "url": "catch/",
+    "tv": "cast",
     "hidden": false,
     "q": 72
   },
@@ -479,7 +499,6 @@
     "players": "1~8명 · 👀구경",
     "modes": [
       "혼자 vs AI",
-      "한 기기",
       "친구랑 온라인",
       "AI 구경"
     ],
@@ -493,6 +512,7 @@
       "휴대폰 가능"
     ],
     "url": "genius/",
+    "tv": "cast",
     "hidden": false,
     "q": 93
   },
@@ -522,6 +542,7 @@
       "휴대폰 가능"
     ],
     "url": "survival/",
+    "tv": "both",
     "hidden": false,
     "q": 90
   },
@@ -548,6 +569,7 @@
       "휴대폰 가능"
     ],
     "url": "brain/",
+    "tv": "cast",
     "hidden": false,
     "q": 94
   },
@@ -573,6 +595,7 @@
       "휴대폰 가능"
     ],
     "url": "escape/",
+    "tv": "solo",
     "hidden": false,
     "q": 92
   },
@@ -599,6 +622,7 @@
       "키보드·터치"
     ],
     "url": "kua/",
+    "tv": "cast",
     "hidden": false,
     "q": 95
   },
@@ -624,6 +648,7 @@
       "휴대폰 가능"
     ],
     "url": "autochess/",
+    "tv": "solo",
     "hidden": false,
     "q": 70
   }

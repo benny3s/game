@@ -13,13 +13,15 @@
     const pl = players || {};
     return Object.keys(pl).sort((a, b) => (b === host) - (a === host) || ((pl[a] && pl[a].t) || 0) - ((pl[b] && pl[b].t) || 0) || (a < b ? -1 : a > b ? 1 : 0));
   }
-  // 첫 판 자리
+  // 첫 판 자리 (watch 구경꾼은 자리에 앉히지 않고 view 로)
   function seat(players, host, hostColor, team) {
-    const o = order(players, host), hc = hostColor === 2 ? 2 : 1, oc = 3 - hc;
+    const all = order(players, host), pl = players || {};
+    const o = all.filter(u => !(pl[u] && pl[u].watch)), w = all.filter(u => !!(pl[u] && pl[u].watch));
+    const hc = hostColor === 2 ? 2 : 1, oc = 3 - hc;
     const n = team ? 4 : 2;
     const A = [], B = [];
     o.slice(0, n).forEach((u, i) => (i % 2 ? B : A).push(u));
-    return { [hc]: A, [oc]: B, view: o.slice(n) };
+    return { [hc]: A, [oc]: B, view: o.slice(n).concat(w) };
   }
   // 지금 둘 사람: 색마다 자기 수 번호로 번갈아 (흑 k번째 수 = moves 2k, 백 = 2k+1 → floor(n/2) 가 그 색의 수 번호)
   function mover(seats, color, nMoves) {
@@ -41,9 +43,11 @@
     const want = team ? 2 : 1;
     while (s1.length > want) s1.pop();
     while (s2.length > want) s2.pop();
-    const q = order(players, host).filter(u => !s1.includes(u) && !s2.includes(u));
+    const pl = players || {};
+    const q = order(players, host).filter(u => !s1.includes(u) && !s2.includes(u) && !(pl[u] && pl[u].watch));
     while (q.length && (s1.length < want || s2.length < want)) (s1.length <= s2.length && s1.length < want ? s1 : s2).push(q.shift());
-    return { 1: s1, 2: s2, view: q };
+    const placed = new Set([...s1, ...s2]);
+    return { 1: s1, 2: s2, view: order(players, host).filter(u => !placed.has(u)) };
   }
   // 한 판 더 자리 (방장이 정함): 색 바꾸기 · 남은 사람(오고 있거나 AI 가 대신 앉은 사람)은 그대로 · 빈자리는 '끼고 싶어요'(opt.pick) 한 구경꾼만, 들어온 순서대로
   //   opt = { sub: { uid: true } AI 가 대신 앉은 사람, pick: { uid: true } 끼고 싶은 구경꾼 }

@@ -333,9 +333,10 @@
     const seats = Table.lineup(uids.map((u) => ({ id: u, name: (players[u] && players[u].name) || "친구" })), +c.fill || 0, BOT_NAMES);
     const tier = TIERS[c.tier] ? c.tier : "normal";
     const n = seats.length;
+    const mySeat = seats.findIndex((s) => s.id === net.uid);
     G = newG({
       mode: "online", net, role, n, coachOn, tierName: tier, fillN: +c.fill || 0,
-      mySeat: Math.max(0, seats.findIndex((s) => s.id === net.uid)),
+      mySeat, spec: mySeat < 0,
       seatUids: seats.map((s) => s.id),
       levels: seats.map((s) => (s.kind === "bot" ? tier : s.id === net.uid ? "human" : "remote")),
       baseNames: seats.map((s) => s.name),
@@ -368,7 +369,7 @@
       }),
       net.on("players", () => onPlayers(net)),
     ];
-    showPlay(false);
+    showPlay(false, G.spec);
     startRound(G.baseSeed);
     net.broadcast(goMsg(), true);
   }
@@ -501,7 +502,9 @@
     g.names = next.map((x) => (x.bot || x.sub ? x.name + "(AI)" : x.name));
     g.levels = next.map((x) => (x.bot || x.sub ? g.tierName : x.id === g.net.uid ? "human" : "remote"));
     g.n = next.length;
-    g.mySeat = Math.max(0, g.seatUids.indexOf(g.net.uid));
+    g.mySeat = g.seatUids.indexOf(g.net.uid);
+    g.spec = g.mySeat < 0;
+    showPlay(false, g.spec);
     for (const a of added) delete g.joinPick[a.id];
     if (added.length || gone.length) {
       const msg = [added.length ? `${added.map((x) => x.name).join(", ")} 님 합류` : "", gone.length ? `${gone.join(", ")} 님 빠짐` : ""].filter(Boolean).join(" · ");

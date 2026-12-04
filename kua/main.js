@@ -561,6 +561,7 @@
     lastFrameMs = performance.now();
     accMs = 0;
     const stepMs = 1000 / Rules.TIMING.TICK_HZ;
+    if (sim && (playMode !== "friend" || isHost)) drawAndHud(sim, lastFrameMs);
 
     const frame = (now) => {
       rafId = requestAnimationFrame(frame);
@@ -568,23 +569,26 @@
       lastFrameMs = now;
 
       if (playMode === "friend" && !isHost) {
-        // 게스트: 2키 선입력(d, d2) + Space 연속 설치 + 100ms keepalive
-        const dirs = currentDirs();
-        const d = dirs.length ? dirs[dirs.length - 1] : 0;
-        const d2 = dirs.length >= 2 ? dirs[dirs.length - 2] : 0;
-        const holdBomb = spaceHeld && canSpaceHoldDrop(remoteSnap, myId);
-        const sendBomb = pendingBomb || holdBomb;
-        const netKey = d + d2 * 10;
-        const changed = netKey !== lastNetSentDir || sendBomb || pendingNeedle;
-        const keepalive = d !== 0 && (now - lastNetInputAt >= 100);
-        if (changed || keepalive) {
-          lastNetSentDir = netKey;
-          lastNetInputAt = now;
-          if (arena) {
-            arena.send({ t: "in", d, d2, b: sendBomb ? 1 : 0, n: pendingNeedle ? 1 : 0 }, d === 0 || sendBomb || pendingNeedle);
+        // 게스트: 구경꾼(watch / 늦게 합류)은 입력을 보내지 않고 중계 화면만 렌더
+        const seatedGuest = !!(remoteSnap && (remoteSnap.p || []).some(p => p.id === myId));
+        if (seatedGuest) {
+          const dirs = currentDirs();
+          const d = dirs.length ? dirs[dirs.length - 1] : 0;
+          const d2 = dirs.length >= 2 ? dirs[dirs.length - 2] : 0;
+          const holdBomb = spaceHeld && canSpaceHoldDrop(remoteSnap, myId);
+          const sendBomb = pendingBomb || holdBomb;
+          const netKey = d + d2 * 10;
+          const changed = netKey !== lastNetSentDir || sendBomb || pendingNeedle;
+          const keepalive = d !== 0 && (now - lastNetInputAt >= 100);
+          if (changed || keepalive) {
+            lastNetSentDir = netKey;
+            lastNetInputAt = now;
+            if (arena) {
+              arena.send({ t: "in", d, d2, b: sendBomb ? 1 : 0, n: pendingNeedle ? 1 : 0 }, d === 0 || sendBomb || pendingNeedle);
+            }
+            pendingBomb = false;
+            pendingNeedle = false;
           }
-          pendingBomb = false;
-          pendingNeedle = false;
         }
         if (remoteSnap) drawAndHud(remoteSnap, now);
         return;
@@ -682,6 +686,7 @@
     const plist = stateLike.p || stateLike.players || [];
 
     let finishBanner = null, finishColor = "#fde047";
+    const isSpec = playMode === "watch" || (playMode === "friend" && !plist.some(q => q.id === myId));
     if (win && !resultShown) {
       if (!finishCutAt) {
         finishCutAt = nowMs;
@@ -690,18 +695,20 @@
         const won = win.type === "player"
           ? win.id === myId
           : (win.type === "team" && meObj ? (meObj.tm != null ? meObj.tm : meObj.team) === win.id : false);
-        if (playMode !== "watch") Sound.play(win.type === "draw" ? "lose" : (won ? "win" : "lose"));
+        if (!isSpec) Sound.play(win.type === "draw" ? "lose" : (won ? "win" : "lose"));
         else Sound.play("win");
       }
       const meObj = plist.find(q => q.id === myId);
       const won = win.type === "player"
         ? win.id === myId
         : (win.type === "team" && meObj ? (meObj.tm != null ? meObj.tm : meObj.team) === win.id : false);
-      finishBanner = win.type === "draw" ? "DRAW!" : (playMode === "watch" ? "FINISH!" : (won ? "WIN!" : "LOSE..."));
-      finishColor = win.type === "draw" ? "#cbd5e1" : (won || playMode === "watch" ? "#fde047" : "#fca5a5");
+      finishBanner = win.type === "draw" ? "DRAW!" : (isSpec ? "FINISH!" : (won ? "WIN!" : "LOSE..."));
+      finishColor = win.type === "draw" ? "#cbd5e1" : (won || isSpec ? "#fde047" : "#fca5a5");
     }
 
-    Render.renderMatch(ctx, stateLike, { mapId, mode, myId, nowMs, finishBanner, finishColor });
+    Render.renderMatch(ctx, stateLike, { mapId, mode, myId: isSpec ? null : myId, nowMs, finishBanner, finishColor });
+    const tp = $("touchPad");
+    if (tp) tp.style.display = isSpec ? "none" : "";
 
     const leftMs = stateLike.tm != null ? stateLike.tm : stateLike.timeLeftMs;
     if (Sound.setHurry) Sound.setHurry(leftMs <= 30000);
@@ -752,33 +759,38 @@
 
     const ctrlBox = $("ctrlItemBox");
     if (ctrlBox) {
-      const me = plist.find(p => p.id === myId) || plist[0];
-      if (me) {
-        const ch = Rules.CHARS[me.ch || me.charId || "dao"] || Rules.CHARS.dao;
-        const mb = me.mb != null ? me.mb : me.maxBombs;
-        const pw = me.pw != null ? me.pw : me.power;
-        const sp = me.sp != null ? me.sp : me.speed;
-        const nd = me.nd != null ? me.nd : me.needles;
-        const ck = me.ck != null ? me.ck : me.canKick;
-        const ct = me.ct != null ? me.ct : me.canThrow;
-        const dv = me.dv != null ? me.dv : me.devilMs;
-        const itemHtml = `<div class="k-item-row">
-            <button type="button" class="k-needle-btn${nd > 0 ? " ready" : ""}" id="ctrlNeedleUse">
-              <img src="skins/default/assets/item_needle.png" alt="">바늘 ×${nd}
-            </button>
-            <span class="k-keycap">Ctrl</span>
-          </div>
-          <div class="k-perk-row">
-            <span><img class="k-mini-ic" src="skins/default/assets/item_bomb.png" alt="">${mb}/${ch.maxBombs}</span>
-            <span><img class="k-mini-ic" src="skins/default/assets/item_fluid.png" alt="">${pw}/${ch.maxPower}</span>
-            <span><img class="k-mini-ic" src="skins/default/assets/item_roller.png" alt="">${sp}/${ch.maxSpeed}</span>
-            ${ck ? `<span><img class="k-mini-ic" src="skins/default/assets/item_shoe.png" alt="">킥</span>` : ""}
-            ${ct ? `<span><img class="k-mini-ic" src="skins/default/assets/item_glove.png" alt="">던지기</span>` : ""}
-            ${dv > 0 ? `<span style="color:#c084fc"><img class="k-mini-ic" src="skins/default/assets/item_devil.png" alt="">반전</span>` : ""}
-          </div>`;
-        if (itemHtml !== lastItemHtml) {
-          lastItemHtml = itemHtml;
-          ctrlBox.innerHTML = itemHtml;
+      if (isSpec) {
+        const specHtml = `<div class="k-item-row" style="justify-content:center;color:#7dd3fc;font-weight:700">📺 TV 실시간 중계 중</div>`;
+        if (specHtml !== lastItemHtml) { lastItemHtml = specHtml; ctrlBox.innerHTML = specHtml; }
+      } else {
+        const me = plist.find(p => p.id === myId) || plist[0];
+        if (me) {
+          const ch = Rules.CHARS[me.ch || me.charId || "dao"] || Rules.CHARS.dao;
+          const mb = me.mb != null ? me.mb : me.maxBombs;
+          const pw = me.pw != null ? me.pw : me.power;
+          const sp = me.sp != null ? me.sp : me.speed;
+          const nd = me.nd != null ? me.nd : me.needles;
+          const ck = me.ck != null ? me.ck : me.canKick;
+          const ct = me.ct != null ? me.ct : me.canThrow;
+          const dv = me.dv != null ? me.dv : me.devilMs;
+          const itemHtml = `<div class="k-item-row">
+              <button type="button" class="k-needle-btn${nd > 0 ? " ready" : ""}" id="ctrlNeedleUse">
+                <img src="skins/default/assets/item_needle.png" alt="">바늘 ×${nd}
+              </button>
+              <span class="k-keycap">Ctrl</span>
+            </div>
+            <div class="k-perk-row">
+              <span><img class="k-mini-ic" src="skins/default/assets/item_bomb.png" alt="">${mb}/${ch.maxBombs}</span>
+              <span><img class="k-mini-ic" src="skins/default/assets/item_fluid.png" alt="">${pw}/${ch.maxPower}</span>
+              <span><img class="k-mini-ic" src="skins/default/assets/item_roller.png" alt="">${sp}/${ch.maxSpeed}</span>
+              ${ck ? `<span><img class="k-mini-ic" src="skins/default/assets/item_shoe.png" alt="">킥</span>` : ""}
+              ${ct ? `<span><img class="k-mini-ic" src="skins/default/assets/item_glove.png" alt="">던지기</span>` : ""}
+              ${dv > 0 ? `<span style="color:#c084fc"><img class="k-mini-ic" src="skins/default/assets/item_devil.png" alt="">반전</span>` : ""}
+            </div>`;
+          if (itemHtml !== lastItemHtml) {
+            lastItemHtml = itemHtml;
+            ctrlBox.innerHTML = itemHtml;
+          }
         }
       }
     }
@@ -802,7 +814,8 @@
       : (win.type === "team" && me ? me.team === win.id : false);
     if (won && window.Cozy && Cozy.confetti) Cozy.confetti();
 
-    $("resSub").textContent = playMode === "watch" ? "AI 대전 관전이 끝났습니다." : (won ? "축하해요! 물풍선 대결에서 승리했어요!" : "아쉽지만 다음 판에 다시 도전해 보세요!");
+    const isSpecRes = playMode === "watch" || (playMode === "friend" && !me);
+    $("resSub").textContent = isSpecRes ? (playMode === "watch" ? "AI 대전 관전이 끝났습니다." : "TV 중계 경기가 끝났습니다!") : (won ? "축하해요! 물풍선 대결에서 승리했어요!" : "아쉽지만 다음 판에 다시 도전해 보세요!");
     $("resTable").innerHTML = plist.map(p =>
       `<div class="k-res-row"><span>${p.state === "dead" ? "💀" : "🏆"} <b>${esc(p.name)}</b></span><span>${p.kills}킬 · 구출 ${p.rescues}회</span></div>`
     ).join("");
@@ -900,7 +913,11 @@
 
         const handleMsg = (from, msg) => {
           if (!msg || !msg.t) return;
-          if (msg.t === "char" && isHost && from) {
+          if (msg.t === "hello" && isHost && from && sim) {
+            const snap = Core.exportSnapshot(sim);
+            snap.ev = [];
+            arena.send(from, { t: "snap", s: snap, mapId: sim.mapId, mode: sim.mode }, true);
+          } else if (msg.t === "char" && isHost && from) {
             const chId = Rules.CHARS[msg.ch] ? msg.ch : "dao";
             peerChars[from] = chId;
             if (sim && sim.warmupMs > 0) {
@@ -948,9 +965,21 @@
         if (isHost) {
           hostStartMatch(ctx);
         } else {
-          arena.send({ t: "char", ch: selectedChar }, true);
+          const pl = (ctx && ctx.players) || (arena && arena.players) || {};
+          if (!(pl[myUid] && pl[myUid].watch)) arena.send({ t: "char", ch: selectedChar }, true);
+          arena.send({ t: "hello" }, true);
           startLoop();
         }
+      },
+      onLobby() {
+        stopLoop();
+        if (Sound.stopBgm) Sound.stopBgm();
+        arenaOffs.forEach(f => { try { f(); } catch (e) {} });
+        arenaOffs = [];
+        sim = null; remoteSnap = null;
+        const tp = $("touchPad"); if (tp) tp.style.display = "";
+        $("play").hidden = true;
+        $("menu").hidden = false;
       },
       onLeave() {
         leaveGame();
@@ -966,7 +995,7 @@
     const useCtx = ctx || lastCtx || {};
     const pMap = useCtx.players || (arena && arena.players) || {};
     const hostUid = (arena && arena.meta && arena.meta.host) || myUid;
-    const uids = Object.keys(pMap).sort((a, b) => (a === hostUid ? -1 : b === hostUid ? 1 : a.localeCompare(b)));
+    const uids = Object.keys(pMap).filter(u => !(pMap[u] && pMap[u].watch)).sort((a, b) => (a === hostUid ? -1 : b === hostUid ? 1 : a.localeCompare(b)));
     const humans = uids.map((uid, i) => ({
       id: uid,
       name: (pMap[uid] && pMap[uid].name) || `친구 ${i + 1}`,
@@ -974,9 +1003,8 @@
       charId: peerChars[uid] || Rules.CHAR_ORDER[i % Rules.CHAR_ORDER.length],
       team: gameMode === "team" ? (i % 2) : i,
     }));
-    const fillAi = useCtx.fillAi && humans.length < 4
-      ? buildBotConfigs(4 - humans.length, humans.length, 0, selectedChar)
-      : [];
+    const minFill = humans.length < 2 ? 2 - humans.length : (useCtx.fillAi && humans.length < 4 ? 4 - humans.length : 0);
+    const fillAi = minFill > 0 ? buildBotConfigs(minFill, humans.length, 0, selectedChar) : [];
     sim = Core.createMatch({
       seed: Date.now(),
       mapId: selectedMap,

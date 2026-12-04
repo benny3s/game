@@ -155,8 +155,8 @@
     if (!coach || !st) return;
     let html = "";
     const viewSeat = playMode === "watch" ? 0 : mySeat;
-    if ((st.kind === "bw" || st.kind === "12") && playMode === "friend" && viewSeat >= 2) {
-      coach.set("<p><b>관전 중:</b> 두 친구의 대결을 구경하고 있어요.</p>");
+    if (playMode === "friend" && (viewSeat < 0 || ((st.kind === "bw" || st.kind === "12") && viewSeat >= 2))) {
+      coach.set("<p><b>📺 TV 중계 · 관전 중:</b> 참가자들의 대결을 실시간으로 중계하고 있어요.</p>");
       return;
     }
     if (st.kind === "bw") {
@@ -202,7 +202,7 @@
   function maybeRecordRank(winner) {
     if (resultRecorded || playMode === "watch" || !window.GRank || !st) return;
     if (playMode !== "solo" && playMode !== "friend") return;
-    if ((st.kind === "bw" || st.kind === "12") && mySeat >= 2) return; // 관전자는 랭킹 미집계
+    if (mySeat < 0 || ((st.kind === "bw" || st.kind === "12") && mySeat >= 2)) return; // 관전·TV 중계는 랭킹 미집계
     resultRecorded = true;
     const sc = (st.kind === "bw" && playMode === "friend" && !isHost && remoteViewBW) ? remoteViewBW.scores : st.scores;
     const myScore = st.kind === "gh" ? sc[mySeat] : sc ? sc[mySeat] : (winner === mySeat ? 1 : 0);
@@ -241,29 +241,39 @@
   //  1. 흑과 백 (BW) 렌더링 & 인터랙션
   // ════════════════════════════════════════════════
   function getBWViewSeat() {
-    if (playMode === "friend" && !isHost) return Math.min(1, mySeat);
+    if (playMode === "friend") return (mySeat === 0 || mySeat === 1) ? mySeat : -1;
     return mySeat;
   }
 
   function renderBW() {
     const stage = $("stage");
     const viewSeat = getBWViewSeat();
+    const isSpec = viewSeat < 0;
     const pub = (playMode === "friend" && !isHost && remoteViewBW) ? remoteViewBW : G.bwPublicView(st, viewSeat);
-    const isHumanTurn = pub.winner === null && pub.turn === viewSeat && seats[viewSeat]?.kind === "human" && playMode !== "watch" && !(playMode === "friend" && mySeat >= 2);
+    const isHumanTurn = !isSpec && pub.winner === null && pub.turn === viewSeat && seats[viewSeat]?.kind === "human" && playMode !== "watch";
     $("playTitle").textContent = "⬛⬜ 흑과 백";
-    $("playSub").textContent = pub.winner !== null ? "경기 종료" : `${Math.min(9, pub.round + 1)} / 9 라운드`;
+    $("playSub").textContent = pub.winner !== null ? "경기 종료" : `${Math.min(9, pub.round + 1)} / 9 라운드${isSpec ? " · 📺 중계" : ""}`;
 
-    const c = (coach && coach.visible && mySeat <= 1)
+    const c = (!isSpec && coach && coach.visible && mySeat >= 0 && mySeat <= 1)
       ? ((playMode === "friend" && !isHost && remoteViewBW) ? coachBWPublic(remoteViewBW) : G.coachBW(st, viewSeat))
       : null;
+    const p0Name = seats[0]?.name || "플레이어 1";
+    const p1Name = seats[1]?.name || "플레이어 2";
     const histHtml = Array.from({ length: 9 }, (_, r) => {
       const h = pub.history[r];
       const cur = r === pub.round && pub.winner === null;
       let mark = "·", cls = "";
       if (h) {
         if (h.winner === "draw") { mark = "무"; cls = "dr"; }
+        else if (isSpec) { mark = h.winner === 0 ? "P1" : "P2"; cls = h.winner === 0 ? "w0" : "w1"; }
         else if (h.winner === viewSeat) { mark = "승"; cls = "w0"; }
         else { mark = "패"; cls = "w1"; }
+      }
+      if (isSpec) {
+        const c0 = h ? h.c0 : "none", c1 = h ? h.c1 : "none";
+        const n0 = pub.winner !== null && h && h.t0 != null ? h.t0 : "";
+        const n1 = pub.winner !== null && h && h.t1 != null ? h.t1 : "";
+        return `<div class="bw-rd ${cur ? "cur" : ""}"><span style="color:var(--g-muted)">${r + 1}</span><span class="bw-dot ${c1}${n1 !== "" ? " num" : ""}" title="${Cozy.esc(p1Name)}">${n1}</span><span class="bw-dot ${c0}${n0 !== "" ? " num" : ""}" title="${Cozy.esc(p0Name)}">${n0}</span><span class="bw-res ${cls}">${mark}</span></div>`;
       }
       const myC = h ? (viewSeat === 0 ? h.c0 : h.c1) : "none";
       const opC = h ? (viewSeat === 0 ? h.c1 : h.c0) : "none";
@@ -272,14 +282,15 @@
       return `<div class="bw-rd ${cur ? "cur" : ""}"><span style="color:var(--g-muted)">${r + 1}</span><span class="bw-dot ${opC}${opNum !== "" ? " num" : ""}" title="${opNum !== "" ? `상대: ${opNum}` : "상대 색"}">${opNum}</span><span class="bw-dot ${myC}${myNum !== "" ? " num" : ""}" title="${myNum !== "" ? `나: ${myNum}` : "내 색"}">${myNum}</span><span class="bw-res ${cls}">${mark}</span></div>`;
     }).join("");
 
-    const oppLeadShown = !pub.isLeader && pub.leadColor;
-    const myLeadCommitted = pub.isLeader && pub.turn !== viewSeat && pub.winner === null;
+    const oppLeadShown = !isSpec && !pub.isLeader && pub.leadColor;
+    const myLeadCommitted = !isSpec && pub.isLeader && pub.turn !== viewSeat && pub.winner === null;
     let banner = "";
     if (pub.winner !== null) {
       if (pub.winner === "draw") banner = "🤝 무승부! 팽팽한 수 싸움이었어요!";
       else banner = `🏆 ${Cozy.esc(seats[pub.winner]?.name || "승자")} 최종 승리!`;
-    } else if (playMode === "friend" && mySeat >= 2) {
-      banner = `👀 ${Cozy.esc(seats[pub.turn]?.name || "플레이어")} 차례 관전 중…`;
+    } else if (isSpec) {
+      const leadTxt = pub.leadColor ? `선공 ${Cozy.esc(seats[pub.leader]?.name || "")} ${pub.leadColor === "B" ? "⬛흑" : "⬜백"} 제출 · ` : "";
+      banner = `📺 TV 중계 · ${leadTxt}${Cozy.esc(seats[pub.turn]?.name || "플레이어")} 생각 중…`;
     } else if (playMode === "watch") {
       banner = pub.turn === pub.leader ? `선공 ${Cozy.esc(seats[pub.leader].name)} 생각 중…` : `후공 ${Cozy.esc(seats[pub.turn].name)} 응수 중…`;
     } else if (isHumanTurn) {
@@ -290,17 +301,27 @@
       banner = `${Cozy.esc(seats[pub.turn]?.name || "상대")} 차례를 기다리는 중…`;
     }
 
-    const oppCard = oppLeadShown
-      ? `<div class="bw-card ${pub.leadColor}">${pub.leadColor === "B" ? "⬛" : "⬜"}</div>`
-      : `<div class="bw-card empty">${pub.winner !== null ? "종료" : "대기"}</div>`;
-    const myCard = bwSelectedTile !== null
-      ? `<div class="bw-card ${G.bwColor(bwSelectedTile)}">${bwSelectedTile}</div>`
-      : myLeadCommitted
-        ? `<div class="bw-card ${pub.leadColor}">제출</div>`
-        : `<div class="bw-card empty">선택</div>`;
+    const leftLbl = isSpec ? Cozy.esc(p1Name) : "상대";
+    const rightLbl = isSpec ? Cozy.esc(p0Name) : Cozy.esc(seats[viewSeat]?.name || "나");
+    const oppCard = isSpec
+      ? (pub.leader === 1 && pub.leadColor
+        ? `<div class="bw-card ${pub.leadColor}">${pub.leadColor === "B" ? "⬛" : "⬜"}</div>`
+        : `<div class="bw-card empty">${pub.winner !== null ? "종료" : pub.turn === 1 ? "선택 중" : "대기"}</div>`)
+      : (oppLeadShown
+        ? `<div class="bw-card ${pub.leadColor}">${pub.leadColor === "B" ? "⬛" : "⬜"}</div>`
+        : `<div class="bw-card empty">${pub.winner !== null ? "종료" : "대기"}</div>`);
+    const myCard = isSpec
+      ? (pub.leader === 0 && pub.leadColor
+        ? `<div class="bw-card ${pub.leadColor}">${pub.leadColor === "B" ? "⬛" : "⬜"}</div>`
+        : `<div class="bw-card empty">${pub.winner !== null ? "종료" : pub.turn === 0 ? "선택 중" : "대기"}</div>`)
+      : (bwSelectedTile !== null
+        ? `<div class="bw-card ${G.bwColor(bwSelectedTile)}">${bwSelectedTile}</div>`
+        : myLeadCommitted
+          ? `<div class="bw-card ${pub.leadColor}">제출</div>`
+          : `<div class="bw-card empty">선택</div>`);
 
     const evalMap = c && Array.isArray(c.evals) ? Object.fromEntries(c.evals.map(e => [e.tile, e])) : null;
-    const handHtml = Array.from({ length: 9 }, (_, n) => {
+    const handHtml = isSpec ? "" : Array.from({ length: 9 }, (_, n) => {
       const has = pub.myHand.includes(n);
       const col = G.bwColor(n);
       const sel = bwSelectedTile === n ? " sel" : "";
@@ -311,8 +332,11 @@
     }).join("");
 
     let oppSubHtml = "";
+    const r0 = pub.remain ? pub.remain[0] : { B: 0, W: 0 }, r1 = pub.remain ? pub.remain[1] : pub.oppRemain;
     if (pub.winner !== null) {
-      oppSubHtml = `<div class="bw-cands">🔍 경기 종료! 위 기록표에서 상대가 냈던 숫자를 복기해 보세요.</div>`;
+      oppSubHtml = `<div class="bw-cands">🔍 경기 종료! 위 기록표에서 양쪽이 냈던 숫자를 확인해 보세요.</div>`;
+    } else if (isSpec) {
+      oppSubHtml = `<div class="bw-cands">🔒 TV 중계 보안: 양쪽 숫자는 가려지고 흑·백 색깔과 승패만 공개돼요</div>`;
     } else if (c && c.inf) {
       const bTxt = c.inf.bCands.length ? c.inf.bCands.join("·") : "없음";
       const wTxt = c.inf.wCands.length ? c.inf.wCands.join("·") : "없음";
@@ -322,25 +346,29 @@
       oppSubHtml = `<div class="bw-cands">추론 후보: ⬛ [${bTxt}] · ⬜ [${wTxt}]${leadTxt}</div>`;
     }
 
+    const remainBar = isSpec
+      ? `<div class="bw-opp-info" style="margin-top:6px">${Cozy.esc(p0Name)} 남은 패: ⬛${r0.B} ⬜${r0.W} · ${Cozy.esc(p1Name)} 남은 패: ⬛${r1.B} ⬜${r1.W}</div>`
+      : `<div class="bw-opp-info" style="margin-top:6px">상대 남은 패: ⬛흑(짝) ${pub.oppRemain.B}장 · ⬜백(홀) ${pub.oppRemain.W}장</div>`;
+
     stage.innerHTML = `
       <div>
         <div class="bw-hist">${histHtml}</div>
-        <div class="bw-opp-info" style="margin-top:6px">상대 남은 패: ⬛흑(짝) ${pub.oppRemain.B}장 · ⬜백(홀) ${pub.oppRemain.W}장</div>
+        ${remainBar}
         ${oppSubHtml}
       </div>
       <div class="bw-arena">
-        <div class="bw-slot"><span class="lbl">상대</span>${oppCard}</div>
+        <div class="bw-slot"><span class="lbl">${leftLbl}</span>${oppCard}</div>
         <div style="font-weight:900;color:var(--g-gold);font-size:18px">VS</div>
-        <div class="bw-slot"><span class="lbl">${Cozy.esc(seats[viewSeat]?.name || "나")}</span>${myCard}</div>
+        <div class="bw-slot"><span class="lbl">${rightLbl}</span>${myCard}</div>
       </div>
       <div>
         <div class="bw-banner">${banner}</div>
-        <div class="bw-hand" style="margin:8px 0">${handHtml}</div>
+        ${isSpec ? "" : `<div class="bw-hand" style="margin:8px 0">${handHtml}</div>
         <div class="bw-commit">
           <button type="button" class="btn primary" id="bwSendBtn" ${bwSelectedTile === null || !isHumanTurn || bwBusy ? "disabled" : ""} style="min-width:170px">
             ${bwSelectedTile === null ? "타일을 골라 주세요" : `[${bwSelectedTile}] 제출하기!`}
           </button>
-        </div>
+        </div>`}
       </div>`;
 
     stage.querySelectorAll(".bw-tile").forEach(btn => {
@@ -388,16 +416,13 @@
 
   function pushBWViews() {
     if (!arena || !isHost) return;
-    seats.forEach((s, idx) => {
-      if (!s.uid || s.uid === myUid) return;
-      if (idx === 1) {
-        arena.send(s.uid, { t: "bw_view", view: G.bwPublicView(st, 1) }, true);
-      } else {
-        const pub = G.bwPublicView(st, 0);
-        pub.myHand = [];
-        arena.send(s.uid, { t: "bw_view", view: pub }, true);
-      }
-    });
+    const pl = arena.players || {};
+    for (const uid of Object.keys(pl)) {
+      if (uid === myUid) continue;
+      const idx = seats.findIndex(s => s.uid === uid);
+      const seatArg = (idx === 0 || idx === 1) ? idx : -1;
+      arena.send(uid, { t: "bw_view", view: G.bwPublicView(st, seatArg) }, true);
+    }
   }
 
   function checkBWFlow() {
@@ -429,10 +454,11 @@
       ? (st.winner === "draw" ? "무승부 종료!" : `🏆 ${seats[st.winner]?.name || "우승"} 승리!`)
       : `찾은 합 ${st.found.length}개` + (playMode === "watch" ? ` (총 ${totalHaps}개)` : "");
 
+    const isSpecGH = playMode === "watch" || (playMode === "friend" && mySeat < 0);
     const cellsHtml = st.board.map((card, i) => {
       const isSel = ghSelected.includes(i);
       const isHint = ghHintHighlight.includes(i);
-      return `<button type="button" class="gh-cell${isSel ? " sel" : ""}${isHint ? " hint" : ""}" data-idx="${i}" ${st.done || playMode === "watch" ? "disabled" : ""}>
+      return `<button type="button" class="gh-cell${isSel ? " sel" : ""}${isHint ? " hint" : ""}" data-idx="${i}" ${st.done || isSpecGH ? "disabled" : ""}>
         <span class="num">${i + 1}</span>${svgGH(card)}
       </button>`;
     }).join("");
@@ -441,16 +467,18 @@
       ? st.found.map(f => `<span class="gh-chip">✅ ${f.triple.map(n => n + 1).join("·")} (${seats[f.by]?.name || ""})</span>`).join("")
       : `<span style="font-size:12px;color:var(--g-muted)">아직 찾은 합이 없어요 · 같은/다른 속성 3장을 눌러 보세요!</span>`;
 
-    const localTip = `<span>합 +1점 · 결 성공 +3점 · 오답 -1점</span>`;
+    const localTip = isSpecGH && playMode === "friend"
+      ? `<span>📺 TV 중계 중 · 참가자들이 실시간으로 합·결을 찾고 있어요</span>`
+      : `<span>합 +1점 · 결 성공 +3점 · 오답 -1점</span>`;
 
     stage.innerHTML = `
       <div class="gh-top">${localTip}<span>카드 9장 · ${st.found.length}합 발견</span></div>
       <div class="gh-grid">${cellsHtml}</div>
       <div class="gh-found">${foundHtml}</div>
-      <div class="gh-actions">
-        <button type="button" class="btn primary" id="ghHapBtn" ${st.done || playMode === "watch" || ghSelected.length !== 3 ? "disabled" : ""}>⚡ 합! 외치기 (${ghSelected.length}/3)</button>
-        <button type="button" class="btn" id="ghGyulBtn" ${st.done || playMode === "watch" ? "disabled" : ""} style="background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border:none;font-weight:800">🔔 결! (+3점)</button>
-      </div>`;
+      ${isSpecGH && playMode === "friend" ? "" : `<div class="gh-actions">
+        <button type="button" class="btn primary" id="ghHapBtn" ${st.done || isSpecGH || ghSelected.length !== 3 ? "disabled" : ""}>⚡ 합! 외치기 (${ghSelected.length}/3)</button>
+        <button type="button" class="btn" id="ghGyulBtn" ${st.done || isSpecGH ? "disabled" : ""} style="background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border:none;font-weight:800">🔔 결! (+3점)</button>
+      </div>`}`;
 
     stage.querySelectorAll(".gh-cell").forEach(btn => {
       btn.onclick = () => {
@@ -571,15 +599,15 @@
     const stage = $("stage");
     const flip = (playMode === "friend" && mySeat === 1);
     const activeSeat = mySeat;
-    const isMyTurn = st.winner === null && st.turn === activeSeat && seats[activeSeat]?.kind === "human" && playMode !== "watch";
+    const isMyTurn = activeSeat >= 0 && st.winner === null && st.turn === activeSeat && seats[activeSeat]?.kind === "human" && playMode !== "watch";
     $("playTitle").textContent = "🦁 십이장기";
     $("playSub").textContent = st.winner !== null
       ? `${seats[st.winner]?.name || "승자"} ${st.winReason === "try" ? "적진 입성(Try) 승!" : "왕 포획 승!"}`
       : st.pendingTry !== null
         ? `🚨 ${seats[st.pendingTry].name} 왕 입성! 잡지 못하면 즉시 패배!`
-        : `${seats[st.turn]?.name || "차례"} 차례 · ${st.moves}수`;
+        : `${seats[st.turn]?.name || "차례"} 차례 · ${st.moves}수${activeSeat < 0 ? " · 📺 중계" : ""}`;
 
-    const c = (coach && coach.visible) ? G.coach12(st, activeSeat) : null;
+    const c = (coach && coach.visible && activeSeat >= 0) ? G.coach12(st, activeSeat) : null;
     const legal = isMyTurn ? G.legalMoves12(st, activeSeat) : [];
     const destSet = new Set();
     if (m12Sel) {
@@ -787,14 +815,14 @@
         myUid = ctx.uid || arena.uid;
         const pMap = ctx.players || arena.players || {};
         const hostUid = (arena.meta && arena.meta.host) || (isHost ? myUid : "");
-        const uids = Object.keys(pMap).sort((a, b) => (a === hostUid ? -1 : b === hostUid ? 1 : a.localeCompare(b)));
+        const uids = Object.keys(pMap).filter(u => !(pMap[u] && pMap[u].watch)).sort((a, b) => (a === hostUid ? -1 : b === hostUid ? 1 : a.localeCompare(b)));
         seats = uids.map((uid, i) => ({
           kind: "human",
           uid,
           name: (pMap[uid] && pMap[uid].name) || ("친구 " + (i + 1)),
           emoji: (pMap[uid] && pMap[uid].emoji) || "🙂",
         }));
-        mySeat = Math.max(0, seats.findIndex(s => s.uid === myUid));
+        mySeat = seats.findIndex(s => s.uid === myUid);
         roomKindMode = (ctx.cfg && ctx.cfg.kind) || "bw";
         mixIndex = 0;
 
@@ -804,12 +832,12 @@
             applyRemoteInit(msg);
           } else if (msg.t === "hello" && isHost && st) {
             if (st.kind === "bw") {
-              arena.send(from, { t: "init_game", kind: "bw" }, true);
+              arena.send(from, { t: "init_game", kind: "bw", seats }, true);
               pushBWViews();
             } else if (st.kind === "gh") {
-              arena.send(from, { t: "init_game", kind: "gh", boardIds: st.board.map(c => c.id), totalHaps: st.haps.length, players: seats.length, found: st.found, scores: st.scores, done: st.done, winner: st.winner }, true);
+              arena.send(from, { t: "init_game", kind: "gh", seats, boardIds: st.board.map(c => c.id), totalHaps: st.haps.length, players: seats.length, found: st.found, scores: st.scores, done: st.done, winner: st.winner }, true);
             } else {
-              arena.send(from, { t: "init_game", kind: "12", state: st }, true);
+              arena.send(from, { t: "init_game", kind: "12", seats, state: st }, true);
             }
           } else if (msg.t === "bw_view") {
             bwBusy = false;
@@ -860,6 +888,15 @@
           arena.send({ t: "hello" }, true);
         }
       },
+      onLobby() {
+        stopTimers();
+        arenaOffs.forEach(f => { try { f(); } catch (e) {} });
+        arenaOffs = [];
+        st = null; remoteViewBW = null;
+        if (coach) { coach.destroy(); coach = null; }
+        $("play").hidden = true;
+        document.querySelector(".wrap").hidden = false;
+      },
       onLeave() {
         backToHome(false);
       },
@@ -882,7 +919,7 @@
 
     if (k === "bw") {
       st = G.newBW({ firstLead: Math.random() < 0.5 ? 0 : 1 });
-      arena.broadcast({ t: "init_game", kind: "bw" }, true);
+      arena.broadcast({ t: "init_game", kind: "bw", seats }, true);
       pushBWViews();
       render();
     } else if (k === "gh") {
@@ -890,6 +927,7 @@
       arena.broadcast({
         t: "init_game",
         kind: "gh",
+        seats,
         boardIds: st.board.map(c => c.id),
         totalHaps: st.haps.length,
         players: seats.length,
@@ -897,12 +935,16 @@
       render();
     } else {
       st = G.new12();
-      arena.broadcast({ t: "init_game", kind: "12", state: st }, true);
+      arena.broadcast({ t: "init_game", kind: "12", seats, state: st }, true);
       render();
     }
   }
 
   function applyRemoteInit(msg) {
+    if (Array.isArray(msg.seats) && msg.seats.length) {
+      seats = msg.seats;
+      mySeat = seats.findIndex(s => s.uid === myUid);
+    }
     gameKind = msg.kind;
     bwSelectedTile = null;
     bwBusy = false;
@@ -911,7 +953,7 @@
     resultRecorded = false;
     if (msg.kind === "bw") {
       st = G.newBW();
-      remoteViewBW = G.bwPublicView(st, Math.min(1, mySeat));
+      remoteViewBW = G.bwPublicView(st, (mySeat === 0 || mySeat === 1) ? mySeat : -1);
     } else if (msg.kind === "gh") {
       st = {
         kind: "gh",

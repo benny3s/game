@@ -20,6 +20,132 @@
      (게임 쪽은 그대로: net.players · watch 는 같음, net.meta.title · net.meta.lock 으로 제목·🔒를 알 수 있음) */
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // 자체 오프라인 ISO/IEC 18004 QR SVG 생성기 (V1~V10, Byte 모드, ECC M — 외부 서버 불필요)
+  function makeQrMatrix(text) {
+    const bytes = Array.from(new TextEncoder().encode(String(text || "")));
+    const V = [
+      null,
+      [16, 10, 1, 16, 0, 0, []],
+      [28, 16, 1, 28, 0, 0, [6, 18]],
+      [44, 26, 1, 44, 0, 0, [6, 22]],
+      [64, 18, 2, 32, 0, 0, [6, 26]],
+      [86, 24, 2, 43, 0, 0, [6, 30]],
+      [108, 16, 4, 27, 0, 0, [6, 34]],
+      [124, 18, 4, 31, 0, 0, [6, 22, 38]],
+      [154, 22, 2, 38, 2, 39, [6, 24, 42]],
+      [182, 22, 3, 36, 2, 37, [6, 26, 46]],
+      [216, 26, 4, 43, 1, 44, [6, 28, 50]],
+    ];
+    let ver = 0;
+    for (let v = 1; v < V.length; v++) {
+      if ((4 + (v >= 10 ? 16 : 8)) + bytes.length * 8 <= V[v][0] * 8) { ver = v; break; }
+    }
+    if (!ver) return null;
+    const [totData, ecLen, b1, d1, b2, d2, aligns] = V[ver], size = ver * 4 + 17;
+    const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) { EXP[i] = EXP[i + 255] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+    const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+    const rsGen = n => { let g = [1]; for (let i = 0; i < n; i++) { const nx = new Array(g.length + 1).fill(0); for (let j = 0; j < g.length; j++) { nx[j] ^= g[j]; nx[j + 1] ^= mul(g[j], EXP[i]); } g = nx; } return g; };
+    const rsRem = (data, n) => { const gen = rsGen(n), rem = new Array(n).fill(0); for (const b of data) { const f = b ^ rem.shift(); rem.push(0); if (f) for (let i = 0; i < n; i++) rem[i] ^= mul(gen[i + 1], f); } return rem; };
+    const bits = [], push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    push(4, 4); push(bytes.length, ver >= 10 ? 16 : 8);
+    for (const b of bytes) push(b, 8);
+    push(0, Math.min(4, totData * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const dcw = [];
+    for (let i = 0; i < bits.length; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; dcw.push(v); }
+    for (let p = 0; dcw.length < totData; p++) dcw.push(p & 1 ? 0x11 : 0xec);
+    const dBlocks = [], eBlocks = []; let off = 0;
+    for (let i = 0; i < b1; i++) { const blk = dcw.slice(off, off + d1); off += d1; dBlocks.push(blk); eBlocks.push(rsRem(blk, ecLen)); }
+    for (let i = 0; i < b2; i++) { const blk = dcw.slice(off, off + d2); off += d2; dBlocks.push(blk); eBlocks.push(rsRem(blk, ecLen)); }
+    const cw = [], maxD = Math.max(d1, d2);
+    for (let i = 0; i < maxD; i++) for (const blk of dBlocks) if (i < blk.length) cw.push(blk[i]);
+    for (let i = 0; i < ecLen; i++) for (const blk of eBlocks) cw.push(blk[i]);
+    const mat = Array.from({ length: size }, () => new Uint8Array(size)), fn = Array.from({ length: size }, () => new Uint8Array(size));
+    const setFn = (r, c, v) => { if (r >= 0 && c >= 0 && r < size && c < size) { mat[r][c] = v ? 1 : 0; fn[r][c] = 1; } };
+    const finder = (r0, c0) => { for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) { const a = Math.max(Math.abs(dr - 3), Math.abs(dc - 3)); setFn(r0 + dr, c0 + dc, a !== 2 && a !== 4); } };
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+    for (let i = 8; i < size - 8; i++) { setFn(6, i, (i & 1) === 0); setFn(i, 6, (i & 1) === 0); }
+    for (const r of aligns) for (const c of aligns) {
+      if ((r <= 8 && c <= 8) || (r <= 8 && c >= size - 9) || (r >= size - 9 && c <= 8)) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setFn(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+    }
+    for (let i = 0; i <= 8; i++) if (i !== 6) { setFn(8, i, 0); setFn(i, 8, 0); }
+    for (let i = 0; i < 8; i++) { setFn(8, size - 1 - i, 0); setFn(size - 1 - i, 8, 0); }
+    setFn(size - 8, 8, 1);
+    if (ver >= 7) {
+      let rem = ver; for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      const vb = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) { const bit = (vb >>> i) & 1, a = Math.floor(i / 3), b = size - 11 + (i % 3); setFn(a, b, bit); setFn(b, a, bit); }
+    }
+    let bi = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      const up = (((right + 1) & 2) === 0);
+      for (let step = 0; step < size; step++) {
+        const r = up ? size - 1 - step : step;
+        for (let k = 0; k < 2; k++) {
+          const c = right - k; if (fn[r][c]) continue;
+          mat[r][c] = bi < cw.length * 8 ? (cw[bi >>> 3] >>> (7 - (bi & 7))) & 1 : 0; bi++;
+        }
+      }
+    }
+    const masks = [
+      (r, c) => (r + c) % 2 === 0, (r, c) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+      (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+      (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+    ];
+    const drawFmt = (m, k) => {
+      const data = k; let rem = data;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const fb = ((data << 10) | rem) ^ 0x5412;
+      for (let i = 0; i <= 5; i++) m[8][i] = (fb >>> (14 - i)) & 1;
+      m[8][7] = (fb >>> 8) & 1; m[8][8] = (fb >>> 7) & 1; m[7][8] = (fb >>> 6) & 1;
+      for (let i = 9; i < 15; i++) m[14 - i][8] = (fb >>> (14 - i)) & 1;
+      for (let i = 0; i < 8; i++) m[8][size - 1 - i] = (fb >>> i) & 1;
+      for (let i = 0; i < 7; i++) m[size - 7 + i][8] = (fb >>> (14 - i)) & 1;
+      m[size - 8][8] = 1;
+    };
+    const pen = m => {
+      let s = 0, dk = 0;
+      for (let r = 0; r < size; r++) {
+        let rr = 1, rc = 1;
+        for (let c = 0; c < size; c++) {
+          dk += m[r][c];
+          if (c) {
+            if (m[r][c] === m[r][c - 1]) rr++; else { if (rr >= 5) s += rr - 2; rr = 1; }
+            if (m[c][r] === m[c - 1][r]) rc++; else { if (rc >= 5) s += rc - 2; rc = 1; }
+          }
+          if (r && c && m[r][c] === m[r - 1][c] && m[r][c] === m[r][c - 1] && m[r][c] === m[r - 1][c - 1]) s += 3;
+        }
+        if (rr >= 5) s += rr - 2; if (rc >= 5) s += rc - 2;
+      }
+      return s + Math.floor(Math.abs(dk * 100 / (size * size) - 50) / 5) * 10;
+    };
+    let best = null, bestS = Infinity;
+    for (let k = 0; k < 8; k++) {
+      const m = mat.map((row, r) => row.map((v, c) => (!fn[r][c] && masks[k](r, c) ? v ^ 1 : v)));
+      drawFmt(m, k);
+      const sc = pen(m); if (sc < bestS) { bestS = sc; best = m; }
+    }
+    return best;
+  }
+  function qrSvg(url, label) {
+    const m = makeQrMatrix(url);
+    if (!m) return "";
+    const n = m.length, pad = 3, tot = n + pad * 2;
+    let d = "";
+    for (let r = 0; r < n; r++) {
+      let c = 0;
+      while (c < n) {
+        if (!m[r][c]) { c++; continue; }
+        let e = c; while (e < n && m[r][e]) e++;
+        d += `M${c + pad} ${r + pad}h${e - c}v1h-${e - c}z`;
+        c = e;
+      }
+    }
+    return `<svg class="arn-qrsvg" role="img" aria-label="${esc(label || "방 초대 QR 코드")}" viewBox="0 0 ${tot} ${tot}" shape-rendering="crispEdges"><rect width="${tot}" height="${tot}" fill="#ffffff"/><path fill="#0f172a" d="${d}"/></svg>`;
+  }
   const css = `
 .arn-ov{position:fixed;inset:0;z-index:60;background:rgba(4,9,16,.76);backdrop-filter:blur(8px);display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .arn-box{position:relative;background:var(--card,#142030);border:1.5px solid var(--card-border,rgba(255,255,255,.15));color:var(--ink,#f1f5f9);border-radius:22px;padding:22px 18px 18px;width:min(440px,100%);max-height:100%;overflow:auto;display:grid;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.65);font:15px/1.5 var(--text,system-ui,"Malgun Gothic",sans-serif)}
@@ -32,6 +158,28 @@
 .arn-btn:active{transform:translateY(1px)}
 .arn-btn:disabled{opacity:.42;cursor:default}
 .arn-btn.pri{background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-d,#047857));border-color:rgba(255,255,255,.22);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.arn-btn.tv{background:linear-gradient(135deg,#0284c7,#4f46e5);border-color:rgba(186,230,253,.35);color:#fff;box-shadow:0 4px 14px rgba(2,132,199,.28)}
+.arn-btn.tv:hover:not(:disabled){background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+.arn-btn.tvsm{background:rgba(56,189,248,.16);border-color:rgba(125,211,252,.42);color:#bae6fd;padding:9px 11px;font-size:13.5px}
+.arn-btn.tvsm:hover:not(:disabled){background:rgba(56,189,248,.28);color:#fff}
+.arn-btn:focus-visible,.arn-qrbtn:focus-visible,.arn-x:focus-visible{outline:3px solid var(--gold,#f59e0b);outline-offset:2px}
+.arn-rbtns{margin-left:auto;display:flex;gap:6px;flex:none;align-items:center}
+.arn-rbtns .arn-btn{margin-left:0}
+.arn-invite{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px}
+.arn-inv-left{display:grid;gap:3px;justify-items:start;min-width:0}
+.arn-inv-left small{font-size:11.5px;color:var(--soft,#94a3b8)}
+.arn-qrbtn{flex:none;border:0;padding:5px;border-radius:12px;background:#fff;cursor:pointer;line-height:0;box-shadow:0 4px 14px rgba(0,0,0,.32);transition:transform .12s}
+.arn-qrbtn:hover{transform:scale(1.04)}
+.arn-qrsvg{display:block;width:96px;height:96px}
+.arn-invite.zoom{flex-direction:column;justify-items:center;text-align:center}
+.arn-invite.zoom .arn-inv-left{justify-items:center}
+.arn-invite.zoom .arn-qrsvg{width:220px;height:220px}
+.arn-tvsw{border-color:rgba(56,189,248,.32);background:rgba(2,132,199,.12)}
+.arn-pl .tvb{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(56,189,248,.2);border:1px solid rgba(125,211,252,.4);color:#bae6fd;white-space:nowrap}
+.arn-tvbar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translateX(-50%);z-index:56;display:inline-flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;border-radius:99px;background:rgba(15,23,42,.88);color:#bae6fd;border:1px solid rgba(56,189,248,.5);box-shadow:0 6px 18px rgba(0,0,0,.42);font:700 12.5px/1.2 var(--round,system-ui,sans-serif);backdrop-filter:blur(6px)}
+.arn-tvbar[hidden]{display:none}
+.arn-tvbar button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;padding:4px 9px;font:700 11.5px/1 var(--round,system-ui,sans-serif);cursor:pointer}
+.arn-tvbar button:hover{background:rgba(255,255,255,.22)}
 .arn-row{display:flex;gap:8px;align-items:center}
 .arn-row>*{min-width:0}
 .arn-me{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:9px 12px}
@@ -46,6 +194,8 @@
 .arn-room .who span{font-size:12.5px;color:var(--soft,#94a3b8)}
 .arn-room .arn-btn{margin-left:auto;padding:9px 14px;font-size:14px;white-space:nowrap}
 .arn-big{display:grid;justify-items:center;gap:4px;background:rgba(0,0,0,.32);border:1px solid rgba(245,158,11,.35);border-radius:16px;padding:14px}
+.arn-big.arn-invite{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px}
+.arn-big.arn-invite.zoom{flex-direction:column;justify-content:center;text-align:center}
 .arn-big span{font-size:12.5px;color:var(--soft,#94a3b8)}
 .arn-big b{font:900 36px/1.05 var(--round,inherit);color:#fde68a;letter-spacing:8px}
 .arn-pl{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.07)}
@@ -96,6 +246,7 @@
 .arn-cpan.inl .arn-cq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.arn-cpan.inl .arn-cq::-webkit-scrollbar{display:none}
 .arn-cpan.inl .arn-cin{padding:8px 10px}
 .arn-box [data-start]{position:sticky;bottom:0;z-index:2;box-shadow:0 -8px 16px var(--card,#142030)}
+.arn-box [data-start]:disabled{opacity:1;background:#1e293b;border-color:rgba(255,255,255,.16);color:#94a3b8}
 .arn-opts{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;background:rgba(0,0,0,.1)}
 .arn-opts>summary{cursor:pointer;list-style:none;padding:10px 12px;font:800 14px var(--round,inherit);display:flex;gap:6px;align-items:baseline}
 .arn-opts>summary::-webkit-details-marker{display:none}
@@ -266,7 +417,27 @@
     }, 4000);   // 처음 연결은 몇 초 걸리니 조금 기다렸다가
   }
 
-  function chatOff() { if (badge) badge.hidden = true; if (!chat) return; chat.tab.hidden = true; chat.pan.hidden = true; chat.bub.innerHTML = ""; }
+  // 📺 TV 중계 중 상단 알약 (방장/구경꾼이 중계 모드로 게임 중일 때 표시)
+  let tvBar = null;
+  const isMeWatch = () => !!(net && net.players && net.players[net.uid] && net.players[net.uid].watch);
+  function updateTvBar() {
+    const on = !!(net && playing && isMeWatch());
+    if (!on) { if (tvBar) tvBar.hidden = true; return; }
+    style();
+    if (!tvBar) {
+      tvBar = document.createElement("div");
+      tvBar.className = "arn-tvbar";
+      tvBar.addEventListener("click", e => {
+        const b = e.target.closest("[data-tvlobby]");
+        if (b && net && net.isHost && window.ArenaUI && ArenaUI.toLobby) ArenaUI.toLobby();
+      });
+      document.body.appendChild(tvBar);
+    }
+    tvBar.hidden = false;
+    tvBar.innerHTML = `<span>📺 TV 중계 중 · 방 ${esc(net.code)}</span>${net.isHost ? `<button type="button" data-tvlobby>대기실</button>` : ""}`;
+  }
+
+  function chatOff() { if (badge) badge.hidden = true; if (tvBar) tvBar.hidden = true; if (!chat) return; chat.tab.hidden = true; chat.pan.hidden = true; chat.bub.innerHTML = ""; }
 
   // ── 🎤 P2P/TURN 저지연 음성 대화 (2~8인 온디맨드 메시, 켜짐 알림 + 음성 요청/음소거) ─────────
   const MIC_KEY = "arena.voice.micId.v1";
@@ -882,6 +1053,7 @@
       <h2>친구랑 ${esc(opt.title)}</h2>
       <div class="arn-me">👤 <b>${esc(me ? me.name : "")}</b>${canHost ? '<span style="font-size:12px;background:rgba(63,174,122,.16);color:#2d8a5e;padding:3px 8px;border-radius:99px;white-space:nowrap">✅ 방 만들기 가능</span>' : ''}${window.GME && !Arena.mock ? '<button data-rename>이름 바꾸기</button>' : ""}</div>
       <button class="arn-btn${canHost ? " pri" : ""}" id="arCreate" data-host>🏠 방 만들기 (친구 초대)</button>
+      ${canHost ? `<button class="arn-btn tv" id="arCreateTv" data-host-tv>📺 TV 중계 방 만들기 (PC→TV · 폰 참가)</button>` : ""}
       ${canHost ? `<details class="arn-opts" data-newopt><summary>🔐 제목·비밀번호 <small>(선택) 안 적으면 누구나</small></summary><div class="arn-optb">
         <input class="arn-fld" data-ntitle maxlength="20" placeholder="방 제목 (비우면 ‘${esc(me ? me.name : "")}의 방’)" autocomplete="off" enterkeyhint="next">
         <input class="arn-fld" data-npw maxlength="8" placeholder="비밀번호 (영문·숫자 4~8자, 비우면 없음)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
@@ -902,9 +1074,13 @@
       el.innerHTML = rows.length ? rows.map(r => {
         const full = r.n >= r.max, busy = r.ph === "play";
         const state = r.empty ? "빈 방" : busy ? "게임 중" : full ? "꽉 참" : "기다리는 중";
-        const btn = r.empty ? `<button class="arn-btn" data-del="${esc(r.code)}">지우기</button>` : `<button class="arn-btn" data-code="${esc(r.code)}" ${full ? "disabled" : ""}>${busy ? "구경하기" : "들어가기"}</button>`;   // 게임 중인 방도 들어가면 게임이 구경·다음 판으로 받음
+        const btn = r.empty
+          ? `<button class="arn-btn" data-del="${esc(r.code)}">지우기</button>`
+          : busy
+            ? `<button class="arn-btn tvsm" data-watch="${esc(r.code)}">📺 구경하기</button>`
+            : `<div class="arn-rbtns"><button class="arn-btn" data-code="${esc(r.code)}" ${full ? "disabled" : ""}>들어가기</button><button class="arn-btn tvsm" data-watch="${esc(r.code)}" title="TV 중계·구경으로 미리 들어가기">📺 구경</button></div>`;
         const nm = r.ti ? esc(r.ti) : esc(r.h || "?") + "의 방";
-        return `<div class="arn-room"><div class="who"><b>${r.lk ? "🔒 " : ""}${nm}</b><span>${r.ti ? esc(r.h || "?") + " · " : ""}${esc(state)} · ${r.n}/${r.max}명${r.m ? " · " + esc(r.m) : ""}</span></div>${btn}</div>`;
+        return `<div class="arn-room"><div class="who"><b>${r.lk ? "🔒 " : ""}${nm}</b><span>${r.ti ? esc(r.h || "?") + " · " : ""}${esc(state)} · ${r.n}/${r.max}명${r.w ? ` · 📺 ${r.w}` : ""}${r.m ? " · " + esc(r.m) : ""}</span></div>${btn}</div>`;
       }).join("") : `<p class="arn-soft">${canHost ? "아직 열린 방이 없어요. 방을 만들고 친구에게 초대 링크를 보내 보세요." : "지금 열린 방이 없어요. 초대 링크나 방 코드를 받으면 들어갈 수 있어요."}</p>`;
     };
     draw(); listT = setInterval(draw, 4000);
@@ -912,13 +1088,21 @@
 
   // ── 대기실
   function lobby() {
-    show(); clearList();
+    show(); clearList(); updateTvBar();
     const isHost = net.isHost;
     box.innerHTML = `<button class="arn-x" data-leave aria-label="나가기">✕</button>
       <h2>${esc(opt.title)} 대기실</h2>
       <div class="arn-rt" data-rt></div>
-      <div class="arn-big"><span>방 코드</span><b id="arCode">${esc(net.code)}</b></div>
+      <div class="arn-big arn-invite" data-invbox>
+        <div class="arn-inv-left">
+          <span>방 코드</span>
+          <b id="arCode">${esc(net.code)}</b>
+          <small>폰으로 QR 찍어 바로 입장</small>
+        </div>
+        <button type="button" class="arn-qrbtn" data-qrzoom aria-label="방 초대 QR 코드 크게 보기" title="눌러서 QR 크게 보기"></button>
+      </div>
       <button class="arn-btn" data-share>🔗 초대 링크 보내기</button>
+      <div data-tvbox></div>
       ${isHost ? `<details class="arn-opts" data-acc><summary>🔐 방 제목·비밀번호 <small data-accsum></small></summary><div class="arn-optb">
         <input class="arn-fld" data-atitle maxlength="20" placeholder="방 제목 (비우면 ‘${esc(me ? me.name : "")}의 방’)" autocomplete="off">
         <input class="arn-fld" data-apw maxlength="8" placeholder="비밀번호 (영문·숫자 4~8자, 비우면 없음)" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -937,8 +1121,46 @@
       ${isHost ? `<button class="arn-btn pri" id="arStart" data-start disabled>시작하기</button>` : `<p class="arn-wait">방장이 시작하면 바로 시작돼요</p>`}
       <button class="arn-btn" id="arLeave" data-leave>나가기</button>`;
     const det = box.querySelector("[data-opts]"); det.addEventListener("toggle", () => { optsOpen = det.open; });
-    drawPlayers(); drawSettings(); drawCoach(); drawAccess(true); updateVoiceBtnUi();
+    drawQr(); drawTvToggle(); drawPlayers(); drawSettings(); drawCoach(); drawAccess(true); updateVoiceBtnUi();
     chatDock(box.querySelector("[data-lchat]"));
+  }
+  function drawQr() {
+    if (!box || !net) return;
+    const btn = box.querySelector("[data-qrzoom]"); if (!btn) return;
+    btn.innerHTML = qrSvg(Arena.inviteUrl(net.code), `방 ${net.code} 초대 QR 코드`);
+  }
+  function drawTvToggle() {
+    if (!box || !net) return;
+    const el = box.querySelector("[data-tvbox]"); if (!el) return;
+    const on = isMeWatch(), host = net.isHost;
+    const title = host ? "📺 TV 중계 전용 (자리 비우고 중계만)" : "📺 TV 중계(구경)로 보기";
+    const sub = host
+      ? (on ? "켜짐 · TV 화면은 숨은 패 가림 · 폰 참가자만 플레이해요" : "켜면 방장 PC는 TV 중계만 맡고 폰들끼리 플레이해요")
+      : (on ? "켜짐 · 자리에 안 앉고 중계 화면으로 봐요" : "켜면 대기실부터 구경(TV 중계)으로 들어가요");
+    let inp = el.querySelector("#arnTvSw");
+    if (inp) {
+      inp.checked = on;
+      const tEl = el.querySelector("[data-tvt]"), sEl = el.querySelector("[data-tvs]");
+      if (tEl) tEl.textContent = title;
+      if (sEl) sEl.textContent = sub;
+      return;
+    }
+    el.innerHTML = `<label class="arn-coach arn-tvsw" for="arnTvSw"><span><b data-tvt style="font-weight:700">${title}</b><small data-tvs>${sub}</small></span><input id="arnTvSw" type="checkbox" switch role="switch" data-tv-sw ${on ? "checked" : ""}><i class="arn-sw" aria-hidden="true"></i></label>`;
+    inp = el.querySelector("#arnTvSw");
+    inp.addEventListener("change", () => {
+      if (!net || playing) return;
+      const wantWatch = !!inp.checked;
+      const msg = box.querySelector("[data-msg]");
+      if (!wantWatch && seatedIds().length >= maxOf()) {
+        inp.checked = true;
+        if (msg) msg.textContent = `플레이어 자리가 꽉 찼어요 (최대 ${maxOf()}명)`;
+        return;
+      }
+      if (msg) msg.textContent = "";
+      net.setMe({ watch: wantWatch ? 1 : null });
+      drawTvToggle();
+      drawPlayers();
+    });
   }
   // 방 제목·🔒 표시 (모두) + 방장 입력칸 (처음 한 번만 채움 — 치는 도중 meta 가 와도 안 지워지게)
   const accOf = () => { const m = (net && net.meta) || {}, a = (net && net.isHost && net.access) || null; return { title: m.title || "", lock: !!m.lock, pw: (a && a.pw) || "" }; };
@@ -954,7 +1176,7 @@
     const t = box.querySelector("[data-atitle]"), p = box.querySelector("[data-apw]"), m = box.querySelector("[data-accmsg]"); if (!t || !p) return;
     const say = (txt, bad) => { if (m) { m.textContent = txt; m.style.color = bad ? "var(--bad,#e5536b)" : "var(--good,#3fae7a)"; } };
     if (p.value.trim() && !Arena.okPw(p.value)) { say("비밀번호는 영문·숫자 4~8자로 적어 주세요", true); return; }
-    try { await net.setAccess({ title: t.value, pw: p.value.trim() ? Arena.normPw(p.value) : "" }); drawAccess(true); say(p.value.trim() ? "저장했어요. 목록·코드로 오는 사람은 비밀번호를 물어요" : "저장했어요. 누구나 들어올 수 있어요"); }
+    try { await net.setAccess({ title: t.value, pw: p.value.trim() ? Arena.normPw(p.value) : "" }); drawAccess(true); drawQr(); say(p.value.trim() ? "저장했어요. 목록·코드로 오는 사람은 비밀번호를 물어요" : "저장했어요. 누구나 들어올 수 있어요"); }
     catch (e) { say("저장하지 못했어요: " + e.message, true); }
   }
   let optsOpen = false;                                       // 설정은 접어 두고 한 줄 요약만 (펼친 걸 기억)
@@ -992,18 +1214,21 @@
       const vm = mine ? vSt.mic : (p.mic || 0);
       const micBadge = vm === 1 ? '<span class="vmic">🎤</span>' : vm === 3 ? '<span class="vmic">🎙️</span>' : vm === 2 ? '<span class="vmic ls">🎧</span>' : "";
       const vreqBtn = !mine && vm === 0 ? `<button type="button" class="vreq" data-vreq="${esc(uid)}" title="음성 대화 요청">📞 요청</button>` : "";
-      return `<div class="arn-pl">${uid === host ? "👑" : "🙂"} <b>${esc(p.name || "?")}</b>${mine ? "<i>나</i>" : ""}${p.watch ? "<i>구경</i>" : ""}${micBadge}${dot}${vreqBtn}${net.isHost && !mine ? `<button class="kick" data-kick="${esc(uid)}">내보내기</button>` : ""}</div>`;
+      return `<div class="arn-pl">${uid === host ? "👑" : "🙂"} <b>${esc(p.name || "?")}</b>${mine ? "<i>나</i>" : ""}${p.watch ? '<span class="tvb">📺 중계</span>' : ""}${micBadge}${dot}${vreqBtn}${net.isHost && !mine ? `<button class="kick" data-kick="${esc(uid)}">내보내기</button>` : ""}</div>`;
     }).join("");
-    const n = seatedIds().length, min = minOf(), max = maxOf();
-    const cnt = box.querySelector("[data-count]"); if (cnt) cnt.textContent = min === max ? `${n}/${max}명` : `${n}명 · ${min}~${max}명까지`;
+    const n = seatedIds().length, w = Object.keys(pl).length - n, min = minOf(), max = maxOf();
+    const cnt = box.querySelector("[data-count]"); if (cnt) cnt.textContent = (min === max ? `${n}/${max}명` : `${n}명 · ${min}~${max}명까지`) + (w ? ` · 📺 ${w}` : "");
     const d = describe(n), dEl = box.querySelector("[data-desc]");
     if (dEl) { dEl.hidden = !d || !d.text; if (d) { dEl.textContent = d.text; dEl.classList.toggle("no", !d.ok); } }
     const btn = box.querySelector("[data-start]");
     if (btn) {
-      const okDesc = !d || d.ok;
+      const okDesc = !d || d.ok, tvHost = isMeWatch();
       btn.disabled = n < min || !okDesc;
-      btn.textContent = n < min ? `친구를 기다리는 중 (${n}/${min}명)` : !okDesc ? "지금 인원으로는 못 해요" : `시작하기 (${n}명)`;
+      btn.textContent = n < min
+        ? (tvHost ? `폰 참가자를 기다리는 중 (${n}/${min}명)` : `친구를 기다리는 중 (${n}/${min}명)`)
+        : !okDesc ? "지금 인원으로는 못 해요" : `시작하기 (${n}명${tvHost ? " · 📺 TV 중계" : ""})`;
     }
+    drawTvToggle();
   }
   function drawSettings() {
     if (!box || !net) return; const el = box.querySelector("[data-set]"); if (!el) return;
@@ -1082,8 +1307,8 @@
     if (net.isHost) offs.push(net.on("p2p", () => { if (!playing) drawPlayers(); }));
     offs.push(net.on("meta", m => {
       if (!m) return;
-      if (m.phase === "play" && !playing) { playing = true; hide(); logMatch(); connBadge(); updateVoiceBtnUi(); opt.onStart && opt.onStart(ctx()); }
-      else if (m.phase === "lobby" && playing) { playing = false; opt.onLobby && opt.onLobby(ctx()); updateVoiceBtnUi(); lobby(); }
+      if (m.phase === "play" && !playing) { playing = true; hide(); logMatch(); connBadge(); updateVoiceBtnUi(); updateTvBar(); opt.onStart && opt.onStart(ctx()); }
+      else if (m.phase === "lobby" && playing) { playing = false; opt.onLobby && opt.onLobby(ctx()); updateVoiceBtnUi(); updateTvBar(); lobby(); }
       else if (!playing) { drawSettings(); drawCoach(); drawAccess(false); }
     }));
     if (!net.isHost) {
@@ -1103,9 +1328,9 @@
     if (why) { home(why); }
   }
 
-  let draft = { title: "", pw: "" };                          // 방 만들기 창에서 적은 제목·비밀번호 (기기 허용 창을 거쳐도 남음)
+  let draft = { title: "", pw: "", watch: false };                          // 방 만들기 창에서 적은 제목·비밀번호·TV 중계 여부 (기기 허용 창을 거쳐도 남음)
   async function doHost() {
-    const b = box.querySelector("[data-host]"); if (b) { b.disabled = true; b.textContent = "방 만드는 중…"; }
+    const b = box.querySelector(draft.watch ? "[data-host-tv]" : "[data-host]"); if (b) { b.disabled = true; b.textContent = "방 만드는 중…"; }
     try {
       let built = {};
       if (opt.buildConfig) {
@@ -1119,8 +1344,8 @@
       }
       cfg = { ...(opt.settings && opt.settings.defaults || {}), ...built, ...(cfg || {}) };
       if (opt.coach) cfg.coach = false;                       // 새 방은 AI 선생님 꺼진 채로 시작
-      const acc = draft; draft = { title: "", pw: "" };
-      net = await Arena.host(opt.game, { name: me.name, me: me.pid ? { pid: me.pid } : {}, cfg, max: opt.max || opt.maxPlayers || 2, label: (opt.settings && opt.settings.label) || opt.renderConfig, title: acc.title, pw: acc.pw });
+      const acc = draft; draft = { title: "", pw: "", watch: false };
+      net = await Arena.host(opt.game, { name: me.name, me: me.pid ? { pid: me.pid } : {}, cfg, max: opt.max || opt.maxPlayers || 2, label: (opt.settings && opt.settings.label) || opt.renderConfig, title: acc.title, pw: acc.pw, watch: !!acc.watch });
       playing = false; wire(); setUrlRoom(net.code); lobby();
     } catch (e) { home("방을 못 만들었어요: " + e.message); }
   }
@@ -1137,29 +1362,31 @@
     else home(ok ? "허용은 됐는데 확인이 늦어요. 잠시 뒤 다시 눌러 주세요" : "");
   }
   // 🔒 비밀번호 방: 링크·저장된 열쇠로 못 들어가면 물어봄 (틀리면 다시)
-  function askPw(code, msg) {
+  let pendingWatch = false;
+  function askPw(code, msg, watch) {
+    pendingWatch = !!watch;
     show();
     box.innerHTML = `<button class="arn-x" data-x aria-label="닫기">✕</button><h2>🔒 비밀번호</h2>
       <p class="arn-soft">방 ${esc(code)} 은(는) 비밀번호가 있어요. 방장에게 물어보거나, 방장이 보낸 초대 링크로 들어오세요. (구경도 같아요)</p>
       <input class="arn-fld" data-pw maxlength="8" placeholder="비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
       <div class="arn-msg" data-msg>${esc(msg || "")}</div>
-      <div class="arn-row"><button class="arn-btn" data-pwno>취소</button><button class="arn-btn pri" data-pwgo="${esc(code)}" style="flex:1">들어가기</button></div>`;
+      <div class="arn-row"><button class="arn-btn" data-pwno>취소</button><button class="arn-btn pri" data-pwgo="${esc(code)}" style="flex:1">${pendingWatch ? "📺 구경 입장" : "들어가기"}</button></div>`;
     const inp = box.querySelector("[data-pw]");
     inp.addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("[data-pwgo]").click(); });
     setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
   }
-  async function doJoin(code, pw) {
+  async function doJoin(code, pw, watch) {
     code = Arena.cleanCode(code);
     if (code.length !== 4) { const m = box.querySelector(".arn-msg"); if (m) m.textContent = "코드 4글자를 적어 주세요"; return; }
-    show(); box.innerHTML = `<h2>들어가는 중…</h2><p class="arn-wait">방 ${esc(code)}</p>`;
+    show(); box.innerHTML = `<h2>${watch ? "📺 중계 연결 중…" : "들어가는 중…"}</h2><p class="arn-wait">방 ${esc(code)}</p>`;
     try {
-      net = await Arena.join(opt.game, code, { name: me.name, me: me.pid ? { pid: me.pid } : {}, pw });
+      net = await Arena.join(opt.game, code, { name: me.name, me: me.pid ? { pid: me.pid } : {}, pw, watch: !!watch });
       playing = false; wire(); setUrlRoom(net.code);
-      if (net.meta && net.meta.phase === "play") { playing = true; hide(); connBadge(); updateVoiceBtnUi(); opt.onStart && opt.onStart(ctx()); }   // 판이 이미 진행 중이면 바로 (게임이 알아서 구경·다음 판)
+      if (net.meta && net.meta.phase === "play") { playing = true; hide(); connBadge(); updateVoiceBtnUi(); updateTvBar(); opt.onStart && opt.onStart(ctx()); }   // 판이 이미 진행 중이면 바로 (게임이 알아서 구경·다음 판)
       else lobby();
     } catch (e) {
       net = null;
-      if (e && e.needPw) { askPw(code, e.wrong ? e.message : ""); return; }   // 방 주소(?room=)는 그대로 둠 — 비밀번호를 맞추면 이어서
+      if (e && e.needPw) { askPw(code, e.wrong ? e.message : "", watch); return; }   // 방 주소(?room=)는 그대로 둠 — 비밀번호를 맞추면 이어서
       setUrlRoom(null);
       if (e && e.own) Arena.deleteRoom(opt.game, code).catch(() => {});   // 내가 만든 방 (방장이 새로 고침) → 닫고 처음 화면으로
       home(e.message);
@@ -1193,17 +1420,19 @@
     const t = e.target.closest("button"); if (!t || !ov || !ov.contains(t)) return;
     if (t.matches("[data-x]")) { if (!net) setUrlRoom(null); hide(); opt.onLeave && opt.onLeave(""); }
     else if (t.matches("[data-rename]")) { if (ov) ov.hidden = true; GME.pick(Arena.db(), { canClose: true }).then(m => { if (m) me = m; home(); }); }
-    else if (t.matches("[data-host]")) {
+    else if (t.matches("[data-host], [data-host-tv]")) {
       const nt = box.querySelector("[data-ntitle]"), np = box.querySelector("[data-npw]");
-      draft = { title: nt ? nt.value.trim() : "", pw: np ? np.value.trim() : "" };
+      draft = { title: nt ? nt.value.trim() : "", pw: np ? np.value.trim() : "", watch: t.matches("[data-host-tv]") };
       if (draft.pw && !Arena.okPw(draft.pw)) { const d = box.querySelector("[data-newopt]"); if (d) d.open = true; const m = box.querySelector(".arn-msg"); if (m) m.textContent = "비밀번호는 영문·숫자 4~8자로 적어 주세요"; return; }
       tryHost();
     }
-    else if (t.matches("[data-pwgo]")) { const v = box.querySelector("[data-pw]").value.trim(); if (!v) { const m = box.querySelector("[data-msg]"); if (m) m.textContent = "비밀번호를 적어 주세요"; } else doJoin(t.dataset.pwgo, v); }
+    else if (t.matches("[data-qrzoom]")) { const inv = box.querySelector("[data-invbox]"); if (inv) inv.classList.toggle("zoom"); }
+    else if (t.matches("[data-pwgo]")) { const v = box.querySelector("[data-pw]").value.trim(); if (!v) { const m = box.querySelector("[data-msg]"); if (m) m.textContent = "비밀번호를 적어 주세요"; } else doJoin(t.dataset.pwgo, v, pendingWatch); }
     else if (t.matches("[data-pwno]")) { setUrlRoom(null); home(); }
     else if (t.matches("[data-accsave]")) saveAccess();
     else if (t.matches("[data-join]")) findJoin(box.querySelector(".arn-code").value);
     else if (t.matches("[data-admin]")) { if (window.Gate && Gate.openAdminModal) Gate.openAdminModal(); }
+    else if (t.dataset.watch) doJoin(t.dataset.watch, undefined, true);
     else if (t.dataset.code) doJoin(t.dataset.code);
     else if (t.dataset.del) { t.disabled = true; Arena.deleteRoom(opt.game, t.dataset.del).catch(() => {}).then(() => home()); }
     else if (t.matches("[data-rank]")) { if (window.GRank) GRank.open(opt.game); }
@@ -1231,7 +1460,7 @@
     if (net && net.gone) { offs.forEach(f => f()); offs = []; net = null; playing = false; chatOff(); voiceOff(); }   // 게임 쪽에서 이미 나간 방이면 잊고 새로
     if (net) { playing ? hide() : lobby(); return; }
     const code = Arena.roomFromUrl();
-    if (code) doJoin(code); else home();
+    if (code) doJoin(code, undefined, Arena.watchFromUrl && Arena.watchFromUrl()); else home();
   }
 
   window.ArenaUI = { get logSid() { return logSid; },

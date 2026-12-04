@@ -729,7 +729,7 @@
     let uids;
     if (first || !SES.T) {
       const seated = Object.keys(pl).filter(u => !(pl[u] && pl[u].watch) && u !== on.uid).sort();
-      uids = [on.uid].concat(seated);
+      uids = (pl[on.uid] && pl[on.uid].watch) ? seated : [on.uid].concat(seated);
     } else {
       const R = (SES.V && SES.V.ranks) || [];
       const prev = SES.T.seats.map((s, i) => ({ s, i })).filter(x => x.s.kind !== "ai" && present(x.s.uid)).sort((a, b) => (R[a.i] ?? 9) - (R[b.i] ?? 9)).map(x => x.s.uid);

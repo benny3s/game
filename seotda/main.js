@@ -562,8 +562,8 @@
       while (seats.length < target) { seats.push({ ctrl: 'ai', name: AI_NAMES[ai % AI_NAMES.length] + '(AI)', em: AI_EMS[ai % AI_EMS.length], tier: 'normal' }); ai++; }
       const n = Math.max(2, seats.length);
       while (seats.length < n) { seats.push({ ctrl: 'ai', name: AI_NAMES[ai % AI_NAMES.length] + '(AI)', em: AI_EMS[ai % AI_EMS.length], tier: 'normal' }); ai++; }
-      const me = Math.max(0, seats.findIndex(x => x.ctrl === 'me'));
-      const ses = SES = { alive: true, mode: 'host', n, me, S: null, seats, net, cfg, pending: null, remoteWait: null, turnLog: [], coachAvail, coachOn, offs: [], bank: null,
+      const me = seats.findIndex(x => x.ctrl === 'me');
+      const ses = SES = { alive: true, mode: 'host', n, me, spec: me < 0, S: null, seats, net, cfg, pending: null, remoteWait: null, turnLog: [], coachAvail, coachOn, offs: [], bank: null,
         score: { w: seats.map(() => 0), l: seats.map(() => 0) }, readyMap: {}, joinPick: {}, watchers: new Set(), modals: [], chipWon: 0, turnLeft: null, clock: null };
       hook(ses, 'msg', (uid, m) => onHostMsg(ses, uid, m));
       hook(ses, 'leave', uid => onHostLeave(ses, uid));
@@ -695,8 +695,10 @@
   function publish(ses) {
     if (ses.mode !== 'host' || !ses.S) return;
     const pl = ses.net.players || {};
-    ses.seats.forEach((x, i) => { if (x.uid && x.uid !== ses.net.uid && pl[x.uid]) sendTo(ses, x.uid, i); });
-    for (const u of [...ses.watchers]) { if (pl[u]) sendTo(ses, u, -1); else ses.watchers.delete(u); }
+    const seated = new Set();
+    ses.seats.forEach((x, i) => { if (x.uid) { seated.add(x.uid); if (x.uid !== ses.net.uid && pl[x.uid]) sendTo(ses, x.uid, i); } });
+    for (const u of Object.keys(pl)) if (u !== ses.net.uid && !seated.has(u)) { ses.watchers.add(u); sendTo(ses, u, -1); }
+    for (const u of [...ses.watchers]) if (!pl[u]) ses.watchers.delete(u);
   }
 
   // 판 사이 '준비': 손님이 누르면 방장이 모아서 모두에게 알림 (구경꾼이 누르면 '다음 판에 낄래요')
@@ -741,7 +743,7 @@
       delete ses.joinPick[u]; ses.watchers.delete(u);
     }
     old.splice(0, old.length, ...seats);                    // 은행 장부가 같은 배열을 보고 있어서 통째로 바꾸지 않고 자리만 갈아 끼움
-    ses.n = p.n; ses.me = Math.max(0, old.findIndex(x => x.ctrl === 'me')); ses.S = p;
+    ses.n = p.n; ses.me = old.findIndex(x => x.ctrl === 'me'); ses.spec = ses.me < 0; ses.S = p;
     if (ses.bank) {
       $('sub').textContent = '🏦 장부를 여는 중…';
       const st = await ses.bank.reseat(old, keep);

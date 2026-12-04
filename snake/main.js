@@ -175,7 +175,7 @@
     ON("conn", (c, why) => { if (!c) reconnects++; connBanner(c ? "" : (role === "host" ? "인터넷 연결이 끊겼어요" : why || "연결이 끊겼어요") + " · 다시 연결하는 중…"); });
     if (role === "host") {
       ON("msg", onGuestMsg);
-      ON("join", (uid, p) => { if (mode === "host" && sim && !sim.over && !findSnake(uid)) addGuest(sim, uid, p); });
+      ON("join", (uid, p) => { if (mode === "host" && sim && !sim.over && !findSnake(uid) && !(p && p.watch)) addGuest(sim, uid, p); });
       ON("leave", uid => { if (sim) { sim.remove(uid); delete sim.inputs[uid]; } behaviors.delete(uid); ready.delete(uid); });
       ON("players", v => {                                               // 대기실·게임 중에 바꾼 이름·색·헬퍼
         for (const [uid, p] of Object.entries(v || {})) { const s = uid !== meId && findSnake(uid); if (s) { s.helper = !!p.helper; if (p.name) s.name = p.name; if (p.hue != null) s.hue = p.hue; } }
@@ -200,9 +200,11 @@
   // 방장: 이번 판 만들기 — 방에 있는 사람 모두 + AI (판마다 숫자 하나씩 올라감: 손님이 새 판을 알아챔)
   function makeRoundSim(simMode, inputs) {
     const next = new SNK.Sim(BRAINS, simMode), pl = net.players || {}; next.hz = HZ; next.inputs = inputs;
-    inputs[meId] = input;
-    const me = next.add(meId, "human", (pl[meId] && pl[meId].name) || curName(), settings.hue); me.helper = settings.helper !== "none";
-    for (const [uid, p] of Object.entries(pl)) if (uid !== meId) addGuest(next, uid, p);
+    if (!(pl[meId] && pl[meId].watch)) {
+      inputs[meId] = input;
+      const me = next.add(meId, "human", (pl[meId] && pl[meId].name) || curName(), settings.hue); me.helper = settings.helper !== "none";
+    }
+    for (const [uid, p] of Object.entries(pl)) if (uid !== meId && !(p && p.watch)) addGuest(next, uid, p);
     addAIs(next, room.ai || settings.ai);
     round++; behaviors.clear(); respawnedAtDeaths = 0; ready.clear(); netN = 0; overSent = false; prevHead.clear();
     return next;
@@ -536,6 +538,12 @@
         $("respawn").hidden = royale; $("deadNote").hidden = royale;
       }
       $("dead").hidden = !showDead;
+    } else if (net && (net.players || {})[meId] && net.players[meId].watch) {
+      $("me").innerHTML = '<b>📺 TV 중계 중</b><br><span class="small">←/→ 키로 관전 대상 전환</span>';
+      if (coarse) $("boost").hidden = true;
+      $("dead").hidden = true;
+      if (spectating) { const t = list().find(x => x.id === specId); if (!t || !t.alive) cycleSpec(1); specHud(); }
+      else if (!gs().over && list().length) startSpectate();
     }
     const adm = isAdmin();
     $("acBtn").hidden = !adm;

@@ -3,10 +3,10 @@
   "use strict";
   const MAX = 4, MIN = 2;   // 규칙상 2~4명
 
-  // 친구랑 자리 순서: 방장 먼저, 그다음 들어온 순서(t), 같으면 uid — 모든 기기가 같은 순서
+  // 친구랑 자리 순서: 방장 먼저, 그다음 들어온 순서(t), 같으면 uid — 모든 기기가 같은 순서 (구경꾼 watch 제외)
   function seatOrder(players, host) {
     const pl = players || {};
-    return Object.keys(pl).sort((a, b) =>
+    return Object.keys(pl).filter(u => !(pl[u] && pl[u].watch)).sort((a, b) =>
       ((b === host) - (a === host)) || ((+pl[a].t || 0) - (+pl[b].t || 0)) || (a < b ? -1 : a > b ? 1 : 0));
   }
 

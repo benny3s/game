@@ -13,6 +13,14 @@ window.ArenaMock = util => {
   // 꼭 전할 것(rel)은 늘 같은 지연이라 순서가 지켜지고, 나머지는 흔들림(±40%)이 있어 순서가 바뀔 수도 있음 (진짜와 비슷하게)
   const post = (d, rel) => { const ms = LAT ? (rel ? LAT : LAT * (0.6 + Math.random() * 0.8)) : 0; const s = JSON.parse(JSON.stringify(d)); if (ms) setTimeout(() => bc.postMessage(s), ms); else bc.postMessage(s); };
   const code4 = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  const seatedCount = pl => Object.values(pl || {}).filter(p => !(p && p.watch)).length;
+  const watchCount = pl => Object.values(pl || {}).filter(p => !!(p && p.watch)).length;
+  const applyPatch = (cur, p) => {
+    const next = { ...cur, ...(p || {}) };
+    if (p && "watch" in p && !p.watch) delete next.watch;
+    else if (p && p.watch) next.watch = 1;
+    return next;
+  };
   function emitter(sticky) {
     const fns = {}, last = {};
     return {
@@ -25,17 +33,17 @@ window.ArenaMock = util => {
   async function host(game, settings = {}) {
     const code = code4(), E = emitter(["players", "meta"]), shWatch = [];
     let meta = { host: uid, created: Date.now(), phase: "lobby", cfg: settings.cfg || null, max: settings.max || 2, v: 1 };
-    let players = { [uid]: { name: String(settings.name || "방장").slice(0, 12), ...(settings.me || {}), t: Date.now() } };
+    let players = { [uid]: { name: String(settings.name || "방장").slice(0, 12), ...(settings.me || {}), ...(settings.watch ? { watch: 1 } : {}), t: Date.now() } };
     const shared = {}, label = settings.label || (() => "");
     let closed = false;
     const sync = () => post({ k: "room", game, code, meta, players }, true);
     const h = d => {
       if (d.game !== game) return;
-      if (d.k === "list?") { post({ k: "list!", game, to: d.from, row: { code, h: players[uid].name, n: Object.keys(players).length, max: meta.max, ph: meta.phase, m: String(label(meta.cfg) || ""), t: meta.created, empty: false } }); return; }
+      if (d.k === "list?") { post({ k: "list!", game, to: d.from, row: { code, h: players[uid].name, n: seatedCount(players), w: watchCount(players), max: meta.max, ph: meta.phase, m: String(label(meta.cfg) || ""), t: meta.created, empty: false } }); return; }
       if (d.code !== code) return;
       if (d.k === "join?") {
         // 이미 앉은 사람(새로 고침·다시 들어오기)은 꽉 차도 다시 앉음 (진짜 arena 처럼)
-        if (!players[d.from] && Object.keys(players).length >= meta.max && !d.watch) { post({ k: "join!", game, code, to: d.from, err: `방이 꽉 찼어요 (최대 ${meta.max}명)` }); return; }
+        if (!players[d.from] && seatedCount(players) >= meta.max && !d.watch) { post({ k: "join!", game, code, to: d.from, err: `방이 꽉 찼어요 (최대 ${meta.max}명)` }); return; }
         players[d.from] = { ...d.me, t: Date.now(), p2p: 1 };
         post({ k: "join!", game, code, to: d.from, meta, players, shared }, true);
         E.emit("join", d.from, players[d.from]); E.emit("p2p", d.from, true); sync(); E.emit("players", players);
@@ -54,7 +62,7 @@ window.ArenaMock = util => {
         }
       }
       else if (d.k === "bye") { if (players[d.from]) { delete players[d.from]; E.emit("leave", d.from); sync(); E.emit("players", players); } }
-      else if (d.k === "me") { if (players[d.from]) { players[d.from] = { ...players[d.from], ...d.p }; sync(); E.emit("players", players); } }
+      else if (d.k === "me") { if (players[d.from]) { players[d.from] = applyPatch(players[d.from], d.p); sync(); E.emit("players", players); } }
       else if (d.k === "chat") E.emit("chat", d.c);
     };
     handlers.add(h);
@@ -68,8 +76,8 @@ window.ArenaMock = util => {
       peers: () => Object.keys(players).filter(u => u !== uid).map(u => [u, true]),
       setPhase(phase, cfg) { meta = { ...meta, phase, cfg: cfg === undefined ? meta.cfg : cfg }; E.emit("meta", meta); sync(); return Promise.resolve(); },
       setMeta(p) { meta = { ...meta, ...p }; E.emit("meta", meta); sync(); return Promise.resolve(); },
-      setMe(p) { players[uid] = { ...players[uid], ...p }; sync(); E.emit("players", players); return Promise.resolve(); },
-      setPlayer(u, p) { if (players[u]) { players[u] = { ...players[u], ...p }; sync(); E.emit("players", players); } return Promise.resolve(); },
+      setMe(p) { players[uid] = applyPatch(players[uid], p); sync(); E.emit("players", players); return Promise.resolve(); },
+      setPlayer(u, p) { if (players[u]) { players[u] = applyPatch(players[u], p); sync(); E.emit("players", players); } return Promise.resolve(); },
       kick(u) { if (!players[u]) return Promise.resolve(); delete players[u]; post({ k: "kick", game, code, to: u }, true); E.emit("leave", u); sync(); E.emit("players", players); return Promise.resolve(); },
       setShared(key, v) { shared[key] = v === undefined ? null : v; post({ k: "sh", game, code, key, v: shared[key] }, true); for (const [k, cb] of shWatch) if (k === key) cb(shared[key]); return Promise.resolve(); },
       watchShared(key, cb) { shWatch.push([key, cb]); cb(key in shared ? shared[key] : null); },
@@ -133,7 +141,7 @@ window.ArenaMock = util => {
   let canHost = !new URLSearchParams(location.search).has("nohost");
   return {
     init: async () => null, host, join, listRooms, deleteRoom: async () => null,
-    inviteUrl: util.inviteUrl, roomFromUrl: util.roomFromUrl, cleanCode: util.cleanCode,
+    inviteUrl: util.inviteUrl, roomFromUrl: util.roomFromUrl, watchFromUrl: util.watchFromUrl || (() => false), cleanCode: util.cleanCode,
     now: () => Date.now(), GUEST: false, ROOT: "mock/", mock: true, db: () => null, uid, ready: true,
     get canHost() { return canHost; }, get isAdmin() { return canHost; },
     getIce: () => ({ iceServers: [] }), ensureIce: async () => ({ iceServers: [] }),

@@ -6,11 +6,15 @@
   function order(players, host) {
     return Object.keys(players || {}).sort((a, b) => (b === host) - (a === host) || ((players[a] || {}).t || 0) - ((players[b] || {}).t || 0) || (a < b ? -1 : a > b ? 1 : 0));
   }
-  // 처음 자리: 방장 돌 hostColor(1 흑 · 2 백), 상대는 가장 먼저 온 친구 (구경만 원한 사람(watch) 은 빼고)
+  // 처음 자리: 방장 돌 hostColor(1 흑 · 2 백), 상대는 가장 먼저 온 친구 (구경만 원한 사람(watch) 은 빼고 — 방장이 watch 면 앞 2명이 대국)
   function seatsFrom(players, host, hostColor = 1) {
     const hc = hostColor === 2 ? 2 : 1;
-    const other = order(players, host).find(u => u !== host && !(players[u] || {}).watch) || null;
-    return { [hc]: players && players[host] ? host : null, [3 - hc]: other };
+    const seated = order(players, host).filter(u => !(players && players[u] && players[u].watch));
+    if (players && players[host] && !players[host].watch) {
+      const other = seated.find(u => u !== host) || null;
+      return { [hc]: host, [3 - hc]: other };
+    }
+    return { [hc]: seated[0] || null, [3 - hc]: seated[1] || null };
   }
   // 한 판 더: 둘 다 있으면 돌 색을 바꾸고, 빠진 자리는 가장 먼저 온 구경꾼이 채움
   function nextSeats(seats, players, host) {

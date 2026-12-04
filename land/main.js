@@ -178,7 +178,7 @@
       ids = prev.concat(ids.filter(u => !prev.includes(u) && RM.pick[u]));
     }
     const seats = ids.slice(0, MAXP);
-    if (!seats.includes(net.uid)) { seats.unshift(net.uid); seats.length = Math.min(seats.length, MAXP); }
+    if (!seats.includes(net.uid) && !(pl[net.uid] && pl[net.uid].watch)) { seats.unshift(net.uid); seats.length = Math.min(seats.length, MAXP); }
     const sh = {
       g: ++hostG, seed: (Math.random() * 4294967296) >>> 0, n: totalFor(seats.length, c),
       mode: c.mode === 'life' ? 'life' : 'classic', tier: c.tier || 'normal',
