@@ -5,7 +5,12 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const { serve } = require(path.join(ROOT, 'test', 'qa', 'lib', 'server.js'));
 const PW = process.env.APPDATA + '/npm/node_modules/@playwright/mcp/node_modules/playwright-core';
-const CHROME = ['1247', '1243'].map(v => `${process.env.LOCALAPPDATA}/ms-playwright/chromium_headless_shell-${v}/chrome-headless-shell-win64/chrome-headless-shell.exe`);
+const CHROME = [
+  ...['1247', '1243'].map(v => `${process.env.LOCALAPPDATA}/ms-playwright/chromium_headless_shell-${v}/chrome-headless-shell-win64/chrome-headless-shell.exe`),
+  ...['1247', '1243'].map(v => `${process.env.LOCALAPPDATA}/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Local/ms-playwright/chromium_headless_shell-${v}/chrome-headless-shell-win64/chrome-headless-shell.exe`),
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+];
 const argv = process.argv.slice(2);
 const val = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const shotDir = () => { const d = path.resolve(val('shots', path.join(process.env.TEMP || '.', 's3ui_shots'))); fs.mkdirSync(d, { recursive: true }); return d; };

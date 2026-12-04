@@ -918,12 +918,21 @@
     return true;
   }
 
+  // 고른 타일(G.sel)·끌던 타일이 이미 손에 없으면 (지난 수·남의 받침대에서 남은 것) 그냥 고름만 풂
+  function staleTile(id) {
+    if (G.st.hands[G.st.turn].indexOf(id) >= 0) return false;
+    G.sel = null; G.winMode = false;
+    render();
+    return true;
+  }
   function doDiscard(id) {
     if (!G || !G.st || G.st.turn !== mySeat() || G.st.phase !== "discard") return;
+    if (staleTile(id)) return;
     applyAction({ t: "discard", id }, true);
   }
   function doWin(id) {
     if (!G || !G.st || G.st.turn !== mySeat() || G.st.phase !== "discard") return;
+    if (staleTile(id)) return;
     applyAction({ t: "win", id }, true);
   }
   function doDraw(from) {

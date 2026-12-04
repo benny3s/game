@@ -282,10 +282,16 @@
     return finalize(s, tier, S.best(), S.rng, opt);
   }
   // 화면용: 조금씩 계산 (화면이 멈추지 않게)
+  // 타이머가 늦게 오는 브라우저(WebKit·바쁜 기기)에선 조각을 키우고, 5초가 넘으면 그때까지 찾은 것 중 가장 좋은 샷으로 침 (AI 차례가 멈추지 않게)
   function chooseAsync(s, tier, opt) {
     return new Promise(res => {
-      const S = makeSearch(s, tier, opt);
-      const tick = () => { if (S.step(12)) res(finalize(s, tier, S.best(), S.rng, opt)); else setTimeout(tick, 0); };
+      const S = makeSearch(s, tier, opt), t0 = Date.now();
+      let last = t0;
+      const tick = () => {
+        const now = Date.now(), slow = now - last > 60; last = now;
+        if (S.step(slow ? 50 : 12) || now - t0 > 5000) { res(finalize(s, tier, S.best(), S.rng, opt)); return; }
+        last = Date.now(); setTimeout(tick, 0);
+      };
       setTimeout(tick, 0);
     });
   }

@@ -163,7 +163,9 @@ for (const n of [4, 5, 7, 9]) for (const tier of ['easy', 'normal', 'hard']) for
     for (let g = 0; g < 200 && !G.over(st); g++) {
       const need = G.needs(st); if (!need.length) { if (G.auto(st) != null) G.advance(st); else break; continue; }
       const s = need[0], V = G.view(st, s), a = G.ai(V, s, 'hard', G.coachRng(V, s)), rec = G.coach(V, s, -1, null).rec;
-      const want = a.t === 'peek' ? '구매자 ' + (a.loc + 1) + '칸 몰래 보기' : G.toText(a.to, null, V) + ' 와 교환';
+      const lbl = G.toText(a.to, null, V);
+      const jaWa = (() => { const ch = lbl.trim().charCodeAt(lbl.trim().length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 !== 0 ? '과' : '와'; })();
+      const want = a.t === 'peek' ? '구매자 ' + (a.loc + 1) + '칸 몰래 보기' : lbl + jaWa + ' 교환';
       cmp++; if (!rec.startsWith(want)) { bad++; console.error('추천 어긋남', rec, JSON.stringify(a)); }
       G.apply(st, s, G.ai(V, s, 'normal', r));
     }

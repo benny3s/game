@@ -459,7 +459,8 @@
   const RECR = () => 0.5;
   function recommend(V, me) {
     if (V.over || V.phase !== "play" || V.turn !== me) return null;
-    const cfg = TIER.hard, sc = scoreRoot(V, me, cfg);
+    // 마감만 선생님 예산(coach.ms)으로 — 같은 읽기 한도(nodes)라 수는 그대로, 바쁜 PC 에서 140ms 마감에 걸려 고급 AI 와 다른 수가 나오던 것 막음
+    const cfg = Object.assign({}, TIER.hard, { ms: TIER.coach.ms }), sc = scoreRoot(V, me, cfg);
     if (!sc || !sc.length) return null;
     let bm = sc[0][0], bv = -Infinity;
     for (const [m, v, ex] of sc) { const z = (ex ? v : v - 5) + RECR() * cfg.noise; if (z > bv) { bv = z; bm = m; } }

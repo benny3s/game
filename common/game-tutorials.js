@@ -1,5 +1,5 @@
 /* 베니 아케이드 — 복잡 게임 공용 1분 움직이는 규칙 브리핑 (common/game-tutorials.js)
-   · 섯다(seotda) · 포커(poker) · 원카드(onecard) · 윷놀이(yut) · 체스(chess) · 장기(janggi) · 바둑(baduk)
+   · 고스톱(gostop) · 섯다(seotda) · 포커(poker) · 원카드(onecard) · 윷놀이(yut) · 체스(chess) · 장기(janggi) · 바둑(baduk) · 오목(omok) · 당구(billiards) · 베니큐브(cube)
    · common/tutorial.js 위에서 동작하며, 홈 메뉴에 '🎬 1분 규칙 설명' 버튼을 자동 연결 */
 (() => {
   if (window.GameTutorials) return;
@@ -519,6 +519,295 @@
         },
       ],
     },
+
+    gostop: {
+      id: "gostop",
+      title: "🎴 고스톱 · 맞고 1분 규칙",
+      steps: [
+        {
+          tag: "STEP 1 · 짝 맞추기",
+          title: "같은 달 화투끼리 짝을 맞춰 먹어요!",
+          body: "화투 48장은 1~12월이 4장씩 있어요. 내 손패를 내서 <b>바닥의 같은 달(그림)</b>과 맞추고, 가운데 더미에서 1장을 뒤집어 한 번 더 맞춰 가져와요.",
+          say: "고스톱은 손패 한 장을 내어 바닥의 같은 달 화투와 짝을 맞추고, 더미에서 한 장을 더 뒤집어 먹는 게임입니다.",
+          duration: 5000,
+          render(st, c) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <div class="gt-card hw">1월 송학 광</div>
+                <span class="gt-badge">+</span>
+                <div class="gt-card hw tut-hi">1월 송학 띠</div>
+                <span class="gt-badge">→ 둘 다 획득!</span>
+              </div>
+              <div class="gt-cap">손패를 한 번 누르면 바닥 짝이 반짝이고, 한 번 더 누르면 바로 내요.</div>
+            </div>`;
+            c.after(() => c.sfx("good"), 700);
+          },
+        },
+        {
+          tag: "STEP 2 · 점수와 고·스톱",
+          title: "광 · 열끗 · 띠 · 피를 모아 고 또는 스톱!",
+          body: "<b>광 3장(3점)</b> · <b>열끗 5장(고도리 5점)</b> · <b>띠 5장(홍단·청단·초단 각 3점)</b> · <b>피 10장(쌍피=2장)</b>으로 점수를 내요. 맞고는 <b>7점</b>, 3인 고스톱은 <b>3점</b>부터 고·스톱을 골라요.",
+          say: "광, 열끗, 띠, 피로 점수를 모아 맞고는 칠 점, 셋이서는 삼 점부터 고 또는 스톱을 선택합니다.",
+          duration: 5400,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <span class="gt-badge">✨ 광 3장 = 3점</span>
+                <span class="gt-badge">🐦 고도리 = 5점</span>
+                <span class="gt-badge">🎀 홍·청·초단 = 3점</span>
+                <span class="gt-badge">🍃 피 10장 = 1점</span>
+              </div>
+              <div class="gt-cap"><b>고</b>는 점수를 더 키워 배수를 노리고, <b>스톱</b>은 지금 점수로 바로 이겨요!</div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 3 · 직접 짝 맞추기",
+          title: "내 손패 '3월 벚꽃'과 짝이 맞는 바닥 패를 눌러 보세요!",
+          body: "내 손에 <b>3월 벚꽃 띠</b>가 들렸어요. 아래 바닥 패 3장 중 같은 달 패를 직접 눌러 가져와 보세요!",
+          say: "내 손의 삼월 벚꽃 띠와 같은 달인 바닥 화투를 눌러 짝을 맞춰 보세요.",
+          interactive: { hint: "👆 3월 벚꽃과 같은 달 패를 누르세요!", doneText: "🎉 딱 맞았어요! 3월 벚꽃 광과 띠를 함께 먹었습니다." },
+          render(st, c) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-badge">내 손패: 🌸 3월 벚꽃 띠</div>
+              <div class="gt-row">
+                <button type="button" class="gt-card btn dark" data-ch="0">1월<br><small>송학 광</small></button>
+                <button type="button" class="gt-card btn hw tut-hi" data-ch="1">3월<br><small>벚꽃 광</small></button>
+                <button type="button" class="gt-card btn dark" data-ch="0">8월<br><small>공산 광</small></button>
+              </div>
+              <div class="gt-cap" id="gtMsg">어느 바닥 패와 짝을 맞출까요?</div>
+            </div>`;
+            st.querySelectorAll("[data-ch]").forEach(b => {
+              b.onclick = () => {
+                if (b.dataset.ch === "1") {
+                  st.querySelector("#gtMsg").textContent = "정답! 3월 벚꽃 광까지 먹어 광 점수도 가까워졌어요.";
+                  c.complete();
+                } else {
+                  b.classList.add("tut-bad-cell");
+                  st.querySelector("#gtMsg").textContent = "다른 달이에요! 같은 '3월 벚꽃' 패를 눌러 보세요.";
+                  c.sfx("bad");
+                }
+              };
+            });
+          },
+        },
+      ],
+    },
+
+    omok: {
+      id: "omok",
+      title: "⚫ 오목 1분 규칙",
+      steps: [
+        {
+          tag: "STEP 1 · 5목 승리",
+          title: "다섯 개를 한 줄로 먼저 이으면 승리!",
+          body: "흑이 먼저 두고 번갈아 교차점에 돌을 놓아요. 가로·세로·대각선 어느 방향이든 <b>내 돌 5개</b>를 먼저 나란히 이으면 바로 이겨요.",
+          say: "오목은 가로, 세로, 대각선 어느 방향이든 자기 돌 다섯 개를 먼저 나란히 이으면 이기는 게임입니다.",
+          duration: 4600,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <span class="gt-stone b"></span><span class="gt-stone b"></span><span class="gt-stone b"></span><span class="gt-stone b"></span><span class="gt-stone b"></span>
+              </div>
+              <div class="gt-cap">상대가 3개·4개를 잇기 전에 막으면서 내 4·3 공격을 만드는 게 핵심!</div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 2 · 렌주 규칙(금수)",
+          title: "먼저 두는 흑은 3-3 · 4-4 · 6목이 금지돼요!",
+          body: "흑은 먼저 두는 이점이 커서, <b>열린 3이 둘(3-3) · 4가 둘(4-4) · 6목 이상</b> 자리에 <b>✕ 금수 표시</b>가 뜨며 둘 수 없어요. 백은 금수가 없어 자유롭게 둬요.",
+          say: "렌주 규칙에서는 먼저 두는 흑에게 삼삼, 사사, 장목이 금지되어 엑스로 표시됩니다.",
+          duration: 5000,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <span class="gt-badge">⚫ 흑: 3-3 · 4-4 · 6목 금지 (✕)</span>
+                <span class="gt-badge">⚪ 백: 금수 없음</span>
+              </div>
+              <div class="gt-cap">자유 규칙으로 바꾸고 싶다면 시작 화면 '규칙'에서 고를 수 있어요.</div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 3 · 직접 5목 완성",
+          title: "마지막 한 수를 두어 5목을 완성해 보세요!",
+          body: "가운데 줄에 흑돌 4개가 이어져 있어요. <b>노랗게 표시된 교차점</b>을 눌러 5목 승리를 만들어 보세요!",
+          say: "네 개가 이어진 줄의 노랗게 반짝이는 마지막 교차점을 눌러 오목을 완성해 보세요.",
+          interactive: { hint: "👆 노랗게 반짝이는 교차점을 눌러 5목을 완성하세요!", doneText: "🎉 오목 완성! 이렇게 5개를 먼저 이으면 바로 승리해요." },
+          render(st, c) {
+            st.innerHTML = `<div class="gt-stage"><div class="gt-goban" id="gtOm" style="grid-template-columns:repeat(5,40px)"></div></div>`;
+            const bd = st.querySelector("#gtOm");
+            const stones = { "1,0": "b", "1,1": "b", "1,2": "b", "1,3": "b", "0,2": "w", "2,1": "w", "2,3": "w" };
+            for (let r = 0; r < 3; r++) for (let col = 0; col < 5; col++) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "gt-gcell" + (r === 1 && col === 4 ? " tut-hi" : "");
+              btn.style.width = "40px"; btn.style.height = "40px";
+              const s = stones[`${r},${col}`];
+              if (s) btn.innerHTML = `<span class="gt-stone ${s}"></span>`;
+              btn.onclick = () => {
+                if (r === 1 && col === 4) {
+                  btn.innerHTML = `<span class="gt-stone b"></span>`;
+                  btn.classList.remove("tut-hi");
+                  c.complete();
+                } else { c.sfx("bad"); }
+              };
+              bd.appendChild(btn);
+            }
+          },
+        },
+      ],
+    },
+
+    billiards: {
+      id: "billiards",
+      title: "🎱 당구 1분 규칙",
+      steps: [
+        {
+          tag: "STEP 1 · 겨냥과 샷",
+          title: "당구대 위에서 끌고, 당점·힘을 맞춰 샷!",
+          body: "당구대 위를 손가락·마우스로 끌어 <b>방향(겨냥 선)</b>을 맞추고, 아래 <b>당점 원</b>과 <b>힘 막대</b>를 조절한 뒤 <b>샷!</b>을 눌러 공을 쳐요.",
+          say: "당구대 위를 끌어 방향을 맞추고, 당점과 힘을 조절한 뒤 샷 버튼을 눌러 공을 칩니다.",
+          duration: 4800,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <span class="gt-badge">1. 📐 겨냥 선 맞추기</span>
+                <span class="gt-badge">2. 🎯 당점(회전)</span>
+                <span class="gt-badge">3. 💪 힘 → 샷!</span>
+              </div>
+              <div class="gt-cap">미세 각도는 ◀ ▶ 버튼으로 0.1°씩 정교하게 맞출 수 있어요.</div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 2 · 종목별 득점",
+          title: "4구 · 3쿠션 · 포켓볼(8볼) 핵심 규칙!",
+          body: "<b>4구</b>는 빨간 공 2개를 다 맞히면 +1점(상대 공 맞히면 파울), <b>3쿠션</b>은 두 번째 공을 맞히기 전 쿠션 3번 이상, <b>8볼</b>은 내 그룹 공을 다 넣은 뒤 마지막에 8번 공을 넣어요.",
+          say: "사구는 빨간 공 두 개를 모두 맞히면 득점이고, 쓰리쿠션은 쿠션 세 번 이상을 거쳐 두 공을 맞힙니다.",
+          duration: 5400,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <span class="gt-badge">🔴🔴 4구: 빨간 공 2개</span>
+                <span class="gt-badge">🧱×3 3쿠션: 벽 3번+</span>
+                <span class="gt-badge">🎱 8볼: 내 공 뒤 8번</span>
+              </div>
+              <div class="gt-cap">치기 어려울 땐 <b>🧑‍🏫 AI 선생님</b>이 추천 각도·당점·힘까지 알려 줘요.</div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 3 · 직접 당점 고르기",
+          title: "맞힌 뒤 앞으로 쭉 밀고 나가려면 어느 당점?",
+          body: "목적구를 맞힌 뒤 내 흰 공이 <b>앞으로 더 굴러가게(밀어치기)</b> 하려면 당점 원에서 어디를 쳐야 할까요?",
+          say: "공을 맞힌 뒤 앞으로 밀고 나가려면 당점 원에서 위쪽, 중앙, 아래쪽 중 어디를 쳐야 할까요?",
+          interactive: { hint: "👆 밀어치기에 알맞은 당점을 누르세요!", doneText: "🎉 정답! 상단 당점은 전진 회전을 줘서 맞힌 뒤 앞으로 쭉 밀고 나가요." },
+          render(st, c) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <button type="button" class="gt-card btn hw tut-hi" data-ch="1">⬆️ 상단<br><small>밀어치기</small></button>
+                <button type="button" class="gt-card btn dark" data-ch="0">⏺️ 중앙<br><small>멈춤샷</small></button>
+                <button type="button" class="gt-card btn dark" data-ch="0">⬇️ 하단<br><small>끌어치기</small></button>
+              </div>
+              <div class="gt-cap" id="gtMsg">앞으로 굴러가게 하는 당점은 어디일까요?</div>
+            </div>`;
+            st.querySelectorAll("[data-ch]").forEach(b => {
+              b.onclick = () => {
+                if (b.dataset.ch === "1") {
+                  st.querySelector("#gtMsg").textContent = "정답! 상단은 밀어치기, 하단은 뒤로 돌아오는 끌어치기예요.";
+                  c.complete();
+                } else {
+                  b.classList.add("tut-bad-cell");
+                  st.querySelector("#gtMsg").textContent = "앞으로 전진 회전을 주려면 '상단(밀어치기)'을 눌러 보세요!";
+                  c.sfx("bad");
+                }
+              };
+            });
+          },
+        },
+      ],
+    },
+
+    cube: {
+      id: "cube",
+      title: "🀄 베니큐브 1분 규칙",
+      steps: [
+        {
+          tag: "STEP 1 · 묶음 만들기",
+          title: "14장을 모두 묶음으로 완성하면 승리!",
+          body: "받침대의 14장을 <b>같은 숫자 다른 색 3장</b> 또는 <b>같은 색 이어진 숫자 3장 이상</b> 묶음으로 모두 나누고 마지막 1장을 버리면 <b>베니!</b> 승리예요.",
+          say: "베니큐브는 열네 장의 타일을 같은 숫자 다른 색 묶음이나 같은 색 연속 숫자 묶음으로 모두 맞추면 이깁니다.",
+          duration: 5000,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <div class="gt-card sm red">7</div><div class="gt-card sm" style="color:#2563eb">7</div><div class="gt-card sm" style="color:#16a34a">7</div>
+                <span class="gt-badge">같은 수 묶음</span>
+              </div>
+              <div class="gt-row">
+                <div class="gt-card sm red">4</div><div class="gt-card sm red">5</div><div class="gt-card sm red">6</div>
+                <span class="gt-badge">이어진 묶음</span>
+              </div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 2 · 뽑고 버리기 · 조커",
+          title: "1장 뽑고 1장 버리기! ★ 조커는 만능",
+          body: "내 차례마다 <b>가운데 더미</b>나 <b>앞사람이 버린 타일</b> 중 1장을 가져오고, 쓸모없는 1장을 버려요. <b>★ 조커</b>는 어떤 숫자·색으로도 대신 쓸 수 있어요.",
+          say: "차례마다 한 장을 뽑고 한 장을 버리며, 별 조커는 어떤 타일로도 대신 쓸 수 있습니다.",
+          duration: 4800,
+          render(st) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <span class="gt-badge">1. 더미·앞사람 버림 뽑기</span>
+                <span>→</span>
+                <span class="gt-badge">2. 🪄 정리</span>
+                <span>→</span>
+                <span class="gt-badge">3. 1장 버리기</span>
+              </div>
+              <div class="gt-cap">전통 규칙에서는 표시 타일의 다음 숫자가 만능 조커 역할을 해요.</div>
+            </div>`;
+          },
+        },
+        {
+          tag: "STEP 3 · 직접 묶음 완성",
+          title: "빨강 7 · 빨강 8 옆에 붙일 마지막 타일은?",
+          body: "받침대에 <b>빨강 7 · 빨강 8</b>이 있어요. 3장 이어진 묶음을 완성할 타일을 골라 눌러 보세요!",
+          say: "빨강 칠과 팔에 이어서 세 장 묶음을 완성할 타일을 눌러 보세요.",
+          interactive: { hint: "👆 빨강 7·8과 묶음이 되는 타일을 누르세요!", doneText: "🎉 베니! 빨강 7-8-9 이어진 묶음이 완성됐어요." },
+          render(st, c) {
+            st.innerHTML = `<div class="gt-stage">
+              <div class="gt-row">
+                <div class="gt-card sm red">7</div>
+                <div class="gt-card sm red">8</div>
+                <div class="gt-card sm dark">?</div>
+              </div>
+              <div class="gt-row">
+                <button type="button" class="gt-card sm btn" style="color:#2563eb" data-ch="0">파랑 9</button>
+                <button type="button" class="gt-card sm btn red tut-hi" data-ch="1">빨강 9</button>
+                <button type="button" class="gt-card sm btn red" data-ch="0">빨강 11</button>
+              </div>
+              <div class="gt-cap" id="gtMsg">이어진 묶음은 같은 색·연속 숫자여야 해요!</div>
+            </div>`;
+            st.querySelectorAll("[data-ch]").forEach(b => {
+              b.onclick = () => {
+                if (b.dataset.ch === "1") {
+                  st.querySelector("#gtMsg").textContent = "완벽해요! 빨강 7-8-9 묶음 완성!";
+                  c.complete();
+                } else {
+                  b.classList.add("tut-bad-cell");
+                  st.querySelector("#gtMsg").textContent = "색이 다르거나 숫자가 떨어져 있어요. '빨강 9'를 눌러 보세요!";
+                  c.sfx("bad");
+                }
+              };
+            });
+          },
+        },
+      ],
+    },
   };
 
   function open(gameId) {
@@ -534,7 +823,7 @@
     const m = location.pathname.match(/\/([a-z]+)\/(?:index\.html)?$/i);
     const gid = m && m[1];
     if (!gid || !DEF[gid]) return;
-    const row = document.querySelector("#home .row.center.minor, #menuCard .row.center.minor");
+    const row = document.querySelector("#home .row.center.minor, #menuCard .row.center.minor, .card .row.center.minor");
     if (row && !document.getElementById("tutBtn")) {
       const btn = document.createElement("button");
       btn.type = "button";
