@@ -88,7 +88,7 @@ def main():
         t0 = dt.datetime.now()
         code, tail, D, fresh = run_once(t0)
     if code not in (0, 1) or not fresh:   # 1 = high 문제 있음 (정상 종료), 그 밖은 점검기 자체 고장
-        phone(f"🎮 게임 밤 점검기가 못 돌았어요 (코드 {code}) — {tail}\nClaude 에게 '게임 점검기 봐줘' 하시면 고칩니다.", "game-qa:broken")
+        phone(f"🎮 게임 밤 점검기가 못 돌았어요 (코드 {code}) — {tail}\nAI 세션에 '게임 점검기 봐줘' 하시면 고칩니다.", "game-qa:broken")
         beat(False, f"점검기 고장 코드 {code} {tail}")
         return 3   # (11-06) 작업 스케줄러 '마지막 실행 결과'에도 실패로 보이게 — 예전엔 고장 나도 0
 
@@ -111,7 +111,7 @@ def main():
                  "janggi": "장기", "yut": "윷놀이", "billiards": "당구", "volley": "냥냥배구", "land": "땅따먹기", "onecard": "원카드", "nyang": "냥도쿠", "snake": "지렁이", "sc": "스타", "draw": "베니스트레이션", "catch": "베니캐치"}
         lines = [f"· {names.get(i['game'], i['game'])}: {str(i.get('title', ''))[:60]}" for i in sorted(new, key=lambda i: i.get("sev") != "high")[:4]]
         more = f"\n…그 밖 {len(new) - 4}개" if len(new) > 4 else ""
-        phone(f"🎮 게임 밤 점검: 새 문제 {len(new)}개\n" + "\n".join(lines) + more + (f"\n{fix_note}" if fix_note else "") + "\nClaude 에게 '게임 점검 결과 봐줘' 하시면 확인하고 올립니다.", "game-qa:" + t0.strftime("%m%d"))
+        phone(f"🎮 게임 밤 점검: 새 문제 {len(new)}개\n" + "\n".join(lines) + more + (f"\n{fix_note}" if fix_note else "") + "\nAI 세션에 '게임 점검 결과 봐줘' 하시면 확인하고 올립니다.", "game-qa:" + t0.strftime("%m%d"))
     beat(True, ("새 문제 %d · " % len(new) if new else "") + msg)
     print("끝", msg, "새", len(new))
 
