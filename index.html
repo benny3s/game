@@ -840,6 +840,7 @@ button { font: inherit; cursor: pointer; }
   <div class="toolbar">
     <div class="cat-tabs" id="catTabs" role="group" aria-label="게임 분류 및 TV 플레이 방식">
       <button class="cat-btn active" type="button" data-cat="groups" aria-pressed="true">📂 모음 (추천)</button>
+      <button class="cat-btn" type="button" data-cat="pc" id="pcTabBtn" aria-pressed="false" hidden>🖥️ PC 게임</button>
       <button class="cat-btn" type="button" data-cat="all" aria-pressed="false">🎮 전체</button>
       <button class="cat-btn tv-tab" type="button" data-cat="tv_same" aria-pressed="false">📺 TV 1대 함께</button>
       <button class="cat-btn cast-tab" type="button" data-cat="tv_cast" aria-pressed="false">📡 폰 플레이 · TV 중계</button>
@@ -1494,6 +1495,22 @@ button { font: inherit; cursor: pointer; }
           <text x="305" y="102" font-size="46" text-anchor="middle">🎱</text>
           <text x="200" y="164" font-family="sans-serif" font-size="16" font-weight="800" fill="#bae6fd" text-anchor="middle">배구 · 지렁이 · 땅따먹기 · 당구</text>
         </svg>`;
+      case "col_pc":
+        return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cpcBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="200" fill="url(#cpcBg)"/>
+          <circle cx="145" cy="88" r="42" fill="#16a34a" opacity=".28"/>
+          <circle cx="255" cy="88" r="42" fill="#dc2626" opacity=".28"/>
+          <text x="145" y="102" font-size="46" text-anchor="middle">⚽</text>
+          <text x="255" y="102" font-size="46" text-anchor="middle">🏎️</text>
+          <rect x="136" y="20" width="128" height="24" rx="12" fill="rgba(56,189,248,.18)" stroke="#38bdf8"/>
+          <text x="200" y="37" font-family="sans-serif" font-size="12" font-weight="800" fill="#bae6fd" text-anchor="middle">이 PC 직접 실행</text>
+          <text x="200" y="164" font-family="sans-serif" font-size="16" font-weight="800" fill="#f8fafc" text-anchor="middle">베니 풋볼 · 베니 레이싱</text>
+        </svg>`;
       case "pc_football":
         return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -1570,6 +1587,7 @@ button { font: inherit; cursor: pointer; }
   addEventListener("grank", e => { const g = e.detail && e.detail.game; if (g) delete statCache[g]; loadStatsSoon(); });
   if (window.GME && GME.onChange) GME.onChange(() => { for (const k of Object.keys(statCache)) delete statCache[k]; loadStatsSoon(); });
 
+  let allGames = [];
   let games = [];
   let isAdmin = false;
   let canHost = false;
@@ -1581,6 +1599,7 @@ button { font: inherit; cursor: pointer; }
 
   // 명확한 5개 군집 정의 (기존 폴더 경로는 절대 변경하지 않고 포털에서 깔끔하게 묶음)
   const GROUP_OF = {
+    pc_football: "pc", pc_racing: "pc",
     baduk: "trad", omok: "trad", chess: "trad", janggi: "trad",
     gostop: "card", poker: "card", seotda: "card", onecard: "card",
     yut: "boardparty", cube: "boardparty", catch: "boardparty", draw: "boardparty",
@@ -1588,6 +1607,7 @@ button { font: inherit; cursor: pointer; }
     nyang: "brain", genius: "brain", survival: "brain", brain: "brain", escape: "brain",
   };
   const COLLECTIONS = [
+    { id: "col_pc", group: "pc", name: "PC 게임 모음", emoji: "🖥️", sub: "베니 풋볼 · 베니 레이싱 (이 PC 실행)", players: "PC · 1~2인" },
     { id: "col_trad", group: "trad", name: "전통 전략 모음", emoji: "♟️", sub: "바둑 · 오목 · 체스 · 장기", players: "1~2명 · 👀구경" },
     { id: "col_card", group: "card", name: "카드 · 베팅 모음", emoji: "♠️", sub: "홀덤 · 정통 섯다 · 원카드", players: "1~6명 · 👀구경" },
     { id: "col_board", group: "boardparty", name: "보드 · 파티 모음", emoji: "🎲", sub: "윷놀이 · 베니큐브 · 베니캐치 · 그림전달", players: "1~8명" },
@@ -1905,6 +1925,7 @@ button { font: inherit; cursor: pointer; }
       const grp = GROUP_OF[g.id] || g.category;
       if (activeCat === "tv_same" && g.tv !== "same" && g.tv !== "both") return false;
       if (activeCat === "tv_cast" && g.tv !== "cast" && g.tv !== "both") return false;
+      if (activeCat === "pc" && grp !== "pc") return false;
       if (activeCat === "trad" && grp !== "trad") return false;
       if (activeCat === "card" && grp !== "card") return false;
       if (activeCat === "boardparty" && grp !== "boardparty") return false;
@@ -2019,8 +2040,14 @@ button { font: inherit; cursor: pointer; }
     renderCatalog();
   });
 
+  function syncVisibleGames() {
+    games = allGames.filter(x => !x.hidden && (!x.admin || isAdm()));
+    const pcTab = $("pcTabBtn");
+    if (pcTab) pcTab.hidden = !games.some(g => GROUP_OF[g.id] === "pc");
+  }
+
   // 기기 허용이 바뀌면 배지도 바로 (Gate 가 나중에 확인을 끝내도)
-  if (window.Gate && Gate.onChange) Gate.onChange(s => { if (s.status !== "checking" && s.status !== "open" && !isAdmin) { canHost = !!s.canHost; updateHostBadge(); } mountReqs(); if (games.length && [isAdm(), canHost].join() !== homeSig) refreshHome(); });
+  if (window.Gate && Gate.onChange) Gate.onChange(s => { if (s.status !== "checking" && s.status !== "open" && !isAdmin) { canHost = !!s.canHost; updateHostBadge(); } mountReqs(); if (allGames.length) { const prevLen = games.length; syncVisibleGames(); if (games.length !== prevLen) { renderFeatured(); renderCatalog(); } } if (games.length && [isAdm(), canHost].join() !== homeSig) refreshHome(); });
   $("coffeeBtn").onclick = () => { if (window.Gate && Gate.openCoffee) Gate.openCoffee(); };
   if ($("admFootBtn")) $("admFootBtn").onclick = () => { if (window.Gate && Gate.adminLoginPrompt) Gate.adminLoginPrompt(); };
   // 📒 아쉬운 장면: 복기에서 모은 '내 수가 많이 손해였던 장면' (이 기기) — 있을 때만 단추
@@ -2094,7 +2121,8 @@ button { font: inherit; cursor: pointer; }
     .then(r => r.json())
     .then(async list => {
       await checkPermissions();
-      games = list.filter(x => !x.hidden && (!x.admin || isAdmin));
+      allGames = list;
+      syncVisibleGames();
       // 🔥 추천 순서: 실제로 한 판 수가 많은 게임부터 (메인 랭킹의 날짜별 판 수 rank_days 를 모두 더함, 11-01 베니 님) · 못 읽으면 열어 본 수(game_plays) · 그 전엔 완성도(q)
       let plays = {};
       try {
@@ -2106,8 +2134,9 @@ button { font: inherit; cursor: pointer; }
         }
       } catch (e) { plays = {}; }
       if (!Object.keys(plays).length) plays = await fetch("https://benny-meeting-default-rtdb.asia-southeast1.firebasedatabase.app/game_plays.json", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).catch(() => null) || {};
-      const pn = id => (plays[id] && plays[id].n) || 0, byPlays = games.reduce((t, x) => t + pn(x.id), 0) >= 30;
-      games.sort((a, b) => (byPlays ? pn(b.id) - pn(a.id) : 0) || (b.q || 0) - (a.q || 0));
+      const pn = id => (plays[id] && plays[id].n) || 0, byPlays = allGames.reduce((t, x) => t + pn(x.id), 0) >= 30;
+      allGames.sort((a, b) => (byPlays ? pn(b.id) - pn(a.id) : 0) || (b.q || 0) - (a.q || 0));
+      syncVisibleGames();
       const firstF = games[0];                                   // 가장 많이 한 게임이 맨 앞
       if (firstF) featuredId = firstF.id;
       if (isAdmin) {
