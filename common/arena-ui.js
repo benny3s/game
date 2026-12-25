@@ -1444,27 +1444,42 @@
     else if (t.matches("[data-leave]")) end("");
   }
 
-  async function open(o) {
+  async function prepare(o) {
     opt = o; style(); show();
     box.innerHTML = `<button class="arn-x" data-x aria-label="닫기">✕</button><h2>친구랑 ${esc(o.title)}</h2><p class="arn-wait">연결하는 중</p>`;
     if (!ov.dataset.wired) { ov.addEventListener("click", onClick); ov.dataset.wired = "1"; }
     try {
       await Arena.init();
       const picked = await myName();
-      if (!picked) { setUrlRoom(null); hide(); opt.onLeave && opt.onLeave(""); return; }
+      if (!picked) { setUrlRoom(null); hide(); opt.onLeave && opt.onLeave(""); return false; }
     } catch (e) {
       show();
       box.innerHTML = `<button class="arn-x" data-x>✕</button><h2>연결하지 못했어요</h2><p class="arn-soft">인터넷 연결을 확인하고 다시 해 주세요. (${esc(e.message)})</p>`;
-      return;
+      return false;
     }
     if (net && net.gone) { offs.forEach(f => f()); offs = []; net = null; playing = false; chatOff(); voiceOff(); }   // 게임 쪽에서 이미 나간 방이면 잊고 새로
-    if (net) { playing ? hide() : lobby(); return; }
+    if (net) { playing ? hide() : lobby(); return false; }
+    return true;
+  }
+
+  async function open(o) {
+    if (!(await prepare(o))) return;
     const code = Arena.roomFromUrl();
     if (code) doJoin(code, undefined, Arena.watchFromUrl && Arena.watchFromUrl()); else home();
   }
 
+  async function hostNow(o, hostOpt = {}) {
+    if (!(await prepare(o))) return;
+    if (hostOpt.cfg && typeof hostOpt.cfg === "object") {
+      cfg = { ...(o.settings && o.settings.defaults || {}), ...hostOpt.cfg };
+    }
+    draft = { title: hostOpt.title || "", pw: hostOpt.pw || "", watch: !!hostOpt.watch };
+    tryHost();
+  }
+
   window.ArenaUI = { get logSid() { return logSid; },
     open,
+    hostNow,
     toLobby() { if (net && net.isHost) { playing = false; net.setPhase("lobby"); opt.onLobby && opt.onLobby(ctx()); lobby(); } },
     leave() { if (net) end(""); },
     get net() { return net; }, get playing() { return playing; }, get me() { return me; },

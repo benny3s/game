@@ -7,7 +7,7 @@
 <title>Benny Arcade — 스팀형 AI & 멀티 게임 포털</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 :root {
   --bg-top: #171a21;
@@ -29,7 +29,7 @@
   --gold: #fbbf24;
   --sans: 'IBM Plex Sans KR', system-ui, -apple-system, sans-serif;
   --mono: 'IBM Plex Mono', monospace;
-  --display: 'Jua', 'IBM Plex Sans KR', sans-serif;
+  --display: 'IBM Plex Sans KR', system-ui, -apple-system, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
@@ -763,6 +763,21 @@ button { font: inherit; cursor: pointer; }
 .modal-card.col-modal { max-width: 720px; width: min(94vw, 720px); max-height: 86vh; overflow-y: auto; }
 .col-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; margin-top: 10px; }
 @media (max-width: 440px) { .col-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+.daily-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: -6px 0 18px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(26, 159, 255, 0.08));
+}
+.daily-head { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #fde68a; font-weight: 700; white-space: nowrap; }
+.daily-head small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.daily-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.daily-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px;
+  background: rgba(16, 24, 34, 0.85); border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9; font-size: 12.5px; font-weight: 600; transition: border-color .14s, background .14s;
+}
+.daily-chip:hover { border-color: var(--gold); background: rgba(251, 191, 36, 0.16); color: #fff; }
 </style>
 <style>/* 아이폰 확대 막기 (게임은 common/cozy 에) */html{-webkit-text-size-adjust:100%}body,body *{touch-action:manipulation}@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)!important}}</style>
 <script>try{for(const ev of ["gesturestart","gesturechange","gestureend"])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false})}catch(e){}</script>
@@ -836,6 +851,15 @@ button { font: inherit; cursor: pointer; }
 
   <section class="hero" id="heroBox"></section>
   <div class="hero-thumbs" id="heroThumbs"></div>
+  <section class="daily-bar" id="dailyBar" aria-label="오늘의 1판">
+    <div class="daily-head"><span>🗓️ 오늘의 1판</span><small id="dailyDate"></small></div>
+    <div class="daily-chips">
+      <a class="daily-chip" href="nyang/">🐱 냥도쿠</a>
+      <a class="daily-chip" href="brain/">🧩 두뇌 랩</a>
+      <a class="daily-chip" href="liar/">🕵️ 베니 라이어</a>
+      <a class="daily-chip" href="chess/">♟️ 체스</a>
+    </div>
+  </section>
 
   <div class="toolbar">
     <div class="cat-tabs" id="catTabs" role="group" aria-label="게임 분류 및 TV 플레이 방식">
@@ -917,7 +941,7 @@ button { font: inherit; cursor: pointer; }
 <script src="common/gate.js?v=25"></script>
 <script src="common/mistakes.js?v=2"></script>
 <script src="common/me.js?v=19"></script>
-<script src="common/rank.js?v=16"></script>
+<script src="common/rank.js?v=17"></script>
 <script src="common/arena-mock.js?v=11"></script>
 <script src="common/arena.js?v=17"></script>
 <script src="common/bank.js?v=14"></script>
@@ -1548,6 +1572,40 @@ button { font: inherit; cursor: pointer; }
           <rect x="326" y="24" width="46" height="22" rx="6" fill="#0f172a" fill-opacity=".82" stroke="#f87171" stroke-opacity=".8"/>
           <text x="349" y="39" font-family="sans-serif" font-size="11" font-weight="800" fill="#fca5a5" text-anchor="middle">PC</text>
         </svg>`;
+      case "liar":
+        return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="lrBg" cx="50%" cy="40%" r="75%">
+              <stop offset="0%" stop-color="#312e81"/><stop offset="100%" stop-color="#0f172a"/>
+            </radialGradient>
+          </defs>
+          <rect width="400" height="200" fill="url(#lrBg)"/>
+          <circle cx="200" cy="96" r="64" fill="#6366f1" opacity=".2"/>
+          <rect x="82" y="48" width="66" height="94" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-opacity=".45" stroke-width="2" transform="rotate(-10 115 95)"/>
+          <text x="112" y="106" font-size="30" text-anchor="middle">🙂</text>
+          <rect x="252" y="48" width="66" height="94" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-opacity=".45" stroke-width="2" transform="rotate(10 285 95)"/>
+          <text x="288" y="106" font-size="30" text-anchor="middle">🙂</text>
+          <rect x="162" y="34" width="76" height="112" rx="12" fill="#450a0a" stroke="#f87171" stroke-width="2.5"/>
+          <text x="200" y="96" font-size="40" text-anchor="middle">🕵️</text>
+          <text x="200" y="128" font-size="13" font-weight="800" fill="#fecaca" text-anchor="middle">LIAR?</text>
+          <rect x="122" y="160" width="156" height="22" rx="11" fill="rgba(15,23,42,.82)" stroke="rgba(129,140,248,.55)"/>
+          <text x="200" y="175" font-size="11" font-weight="700" fill="#e0e7ff" text-anchor="middle">TV 중계 패가림 · QR 추리</text>
+        </svg>`;
+      case "pc_showcase":
+        return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="scBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0c4a6e"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d16"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="200" fill="url(#scBg)"/>
+          <circle cx="200" cy="96" r="56" fill="none" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2"/>
+          <ellipse cx="200" cy="96" rx="56" ry="22" fill="none" stroke="#818cf8" stroke-opacity=".55" stroke-width="2"/>
+          <ellipse cx="200" cy="96" rx="22" ry="56" fill="none" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2"/>
+          <text x="200" y="109" font-size="42" text-anchor="middle">🌐</text>
+          <rect x="96" y="158" width="208" height="24" rx="12" fill="rgba(2,132,199,.28)" stroke="rgba(125,211,252,.55)"/>
+          <text x="200" y="174" font-size="11.5" font-weight="700" fill="#e0f2fe" text-anchor="middle">Astra 쇼케이스 · MIT 로컬 웹게임</text>
+        </svg>`;
       default:
         return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
           <rect width="400" height="200" fill="#18122b"/>
@@ -1599,18 +1657,18 @@ button { font: inherit; cursor: pointer; }
 
   // 명확한 5개 군집 정의 (기존 폴더 경로는 절대 변경하지 않고 포털에서 깔끔하게 묶음)
   const GROUP_OF = {
-    pc_football: "pc", pc_racing: "pc",
+    pc_football: "pc", pc_racing: "pc", pc_showcase: "pc",
     baduk: "trad", omok: "trad", chess: "trad", janggi: "trad",
     gostop: "card", poker: "card", seotda: "card", onecard: "card",
-    yut: "boardparty", cube: "boardparty", catch: "boardparty", draw: "boardparty",
+    yut: "boardparty", cube: "boardparty", catch: "boardparty", draw: "boardparty", liar: "boardparty",
     volley: "action", land: "action", snake: "action", billiards: "action", sc: "action", kua: "action",
     nyang: "brain", genius: "brain", survival: "brain", brain: "brain", escape: "brain",
   };
   const COLLECTIONS = [
-    { id: "col_pc", group: "pc", name: "PC 게임 모음", emoji: "🖥️", sub: "베니 풋볼 · 베니 레이싱 (이 PC 실행)", players: "PC · 1~2인" },
+    { id: "col_pc", group: "pc", name: "PC 게임 모음", emoji: "🖥️", sub: "베니 풋볼 · 베니 레이싱 · AI·3D 쇼케이스", players: "PC · 1~2인" },
     { id: "col_trad", group: "trad", name: "전통 전략 모음", emoji: "♟️", sub: "바둑 · 오목 · 체스 · 장기", players: "1~2명 · 👀구경" },
     { id: "col_card", group: "card", name: "카드 · 베팅 모음", emoji: "♠️", sub: "홀덤 · 정통 섯다 · 원카드", players: "1~6명 · 👀구경" },
-    { id: "col_board", group: "boardparty", name: "보드 · 파티 모음", emoji: "🎲", sub: "윷놀이 · 베니큐브 · 베니캐치 · 그림전달", players: "1~8명" },
+    { id: "col_board", group: "boardparty", name: "보드 · 파티 모음", emoji: "🎲", sub: "베니 라이어 · 윷놀이 · 베니큐브 · 베니캐치 · 그림전달", players: "1~8명" },
     { id: "col_action", group: "action", name: "액션 · 스포츠 모음", emoji: "⚡", sub: "베니 크아 · 냥냥 배구 · 땅따먹기 · 지렁이 · 당구", players: "1~8명 · 실시간" },
   ];
 
@@ -2116,6 +2174,7 @@ button { font: inherit; cursor: pointer; }
     $("hostModal").hidden = true;
   };
 
+  if ($("dailyDate")) $("dailyDate").textContent = kst();
   // 초기 로드
   fetch("games.json", { cache: "no-store" })
     .then(r => r.json())

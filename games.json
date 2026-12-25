@@ -703,5 +703,59 @@
     "tv": "solo",
     "hidden": false,
     "q": 70
+  },
+  {
+    "id": "liar",
+    "name": "베니 라이어",
+    "subtitle": "한 사람만 모르는 비밀 제시어 · 통합 방 · 📡 TV 중계 추리 파티",
+    "desc": "8개 주제·112개 한국어 단어로 즐기는 거실 파티 추리 게임! 대기실 하나로 혼자 AI 3~7명과 바로 시작하거나 TV 중계 모드(비밀 단어·라이어 완전 가림) + QR 방 열기로 친구들과 폰으로 붙어 즐겨 보세요. 정통/바보 모드, 🧑‍🏫 AI 추리 선생님 지원.",
+    "emoji": "🕵️",
+    "category": "party",
+    "players": "3~8명 · 👀중계",
+    "modes": [
+      "통합 방 (혼자·AI)",
+      "친구랑 온라인",
+      "📡 TV 중계"
+    ],
+    "aiTech": "주제 기반 힌트·의심도 추리 AI + 공정한 공개 정보 코치",
+    "accent": "#6366f1",
+    "featured": true,
+    "tags": [
+      "파티",
+      "추리",
+      "친구랑",
+      "🧑‍🏫 AI 코치",
+      "휴대폰 가능"
+    ],
+    "url": "liar/",
+    "tv": "cast",
+    "hidden": false,
+    "q": 92
+  },
+  {
+    "id": "pc_showcase",
+    "name": "AI·3D 쇼케이스",
+    "subtitle": "GPT-6.3 Astra 공식 데모 + 이 PC MIT 오픈소스 웹게임 허브",
+    "desc": "관리자 전용 런처. OpenAI Developers Showcase(LINEA GT · Void Explorer 등) 공식 링크와 이 PC(D:\\Apps\\webgames)에 설치된 MIT 오픈소스 웹게임(Cayley 3D 비행 · 레트로 12종)을 원클릭으로 엽니다.",
+    "emoji": "🌐",
+    "category": "action",
+    "players": "1명 · PC/웹",
+    "modes": [
+      "이 PC 실행",
+      "공식 데모 링크"
+    ],
+    "aiTech": "MIT 오픈소스 + 공식 쇼케이스 바로가기",
+    "accent": "#0284c7",
+    "featured": false,
+    "tags": [
+      "관리자 전용",
+      "PC",
+      "3D"
+    ],
+    "url": "pc/?g=showcase",
+    "tv": "solo",
+    "hidden": false,
+    "admin": true,
+    "q": 88
   }
 ]
