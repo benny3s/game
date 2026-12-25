@@ -441,6 +441,58 @@
     "q": 50
   },
   {
+    "id": "pc_football",
+    "name": "베니 풋볼",
+    "subtitle": "Godot 4.4 3D PC 축구 게임 — FC/위닝 조작 · 패드 원클릭 실행",
+    "desc": "집 PC에서 바로 실행하는 3D 축구 게임입니다. 관리자 로그인 시 이 PC의 실행 파일(benny-pc://)로 켜고 끌 수 있습니다. FC/위닝 키 배치, ✕/○ 확인 전환, 찬스/수동 리플레이, 한국어 해설 지원.",
+    "emoji": "⚽",
+    "category": "action",
+    "players": "1~6명 · 로컬",
+    "modes": [
+      "이 PC 실행",
+      "로컬 대전"
+    ],
+    "aiTech": "Godot 4.4.1 물리·AI 시뮬레이션 (로컬 전용)",
+    "accent": "#16a34a",
+    "featured": false,
+    "tags": [
+      "관리자 전용",
+      "PC",
+      "3D · 패드"
+    ],
+    "url": "pc/?g=football",
+    "tv": "solo",
+    "hidden": false,
+    "admin": true,
+    "q": 90
+  },
+  {
+    "id": "pc_racing",
+    "name": "베니 레이싱",
+    "subtitle": "Godot 4.4 3D PC 레이싱 게임 — 타임어택 · 듀얼 · 레이스",
+    "desc": "집 PC에서 바로 실행하는 3D 레이싱 게임입니다. 관리자 로그인 시 이 PC의 실행 파일(benny-pc://)로 켜고 끌 수 있습니다. 패드 R2/L2 주행, 코너 선생님·복기·리플레이 지원.",
+    "emoji": "🏎️",
+    "category": "action",
+    "players": "1명 · 타임어택/레이스",
+    "modes": [
+      "이 PC 실행",
+      "타임어택 · 레이스"
+    ],
+    "aiTech": "Godot 4.4.1 물리·코치 AI (로컬 전용)",
+    "accent": "#dc2626",
+    "featured": false,
+    "tags": [
+      "관리자 전용",
+      "PC",
+      "3D · 패드"
+    ],
+    "url": "pc/?g=racing",
+    "tv": "solo",
+    "hidden": false,
+    "admin": true,
+    "q": 88
+  },
+  {
     "id": "draw",
     "name": "베니스트레이션",
     "subtitle": "그림 → 글 → 그림… 전달할수록 엉뚱해지는 고양이 그림 이어달리기",
