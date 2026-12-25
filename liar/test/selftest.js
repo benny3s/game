@@ -134,4 +134,21 @@ ok('all-AI game skips reveal deadlock and invalid vote targets are rejected', ()
   assert.strictEqual(L.submitVote(aiOnly, 0, 1), true);
 });
 
+ok('pickAiChat generates safe Korean banter without leaking secretWord', () => {
+  const st = L.createGame({
+    players: [{ name: '나', kind: 'human' }, { name: '다오', kind: 'ai' }, { name: '배찌', kind: 'ai' }],
+    topicId: 'food',
+    seed: 55,
+  });
+  L.markReady(st, 0);
+  const ti = L.currentTurnIdx(st);
+  L.submitClue(st, ti, '따뜻할 때 맛있어요');
+  const c1 = L.pickAiChat(st, 'clue', { excludeIdx: ti, seq: 1 });
+  assert.ok(c1 && c1.text && !c1.text.includes(st.secretWord), 'clue chat leaked or empty');
+  const c2 = L.pickAiChat(st, 'vote', { seq: 2 });
+  assert.ok(c2 && c2.text && !c2.text.includes(st.secretWord), 'vote chat leaked or empty');
+  const c3 = L.pickAiChat(st, 'reply', { text: '좀 수상한데요?', seq: 3 });
+  assert.ok(c3 && c3.text && !c3.text.includes(st.secretWord), 'reply chat leaked or empty');
+});
+
 console.log(`\nliar selftest: ${pass}/${pass} passed`);

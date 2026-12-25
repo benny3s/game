@@ -323,31 +323,37 @@
           <div class="rm-title">🛋️ 대기실</div>
           <span class="rm-status" data-rm-status aria-live="polite"></span>
         </div>
-        ${state.allowWatch ? `
-          <div class="rm-role-bar">
-            <label class="rm-role-txt" for="${swId}" style="cursor:pointer">
-              <b>📺 TV 중계 / 관전 모드</b>
-              <small>켜면 내 자리를 비우고 패·비밀 정보를 가린 채 큰 화면으로 보여 줘요</small>
-            </label>
-            <span class="rm-role-sw">
-              <input id="${swId}" type="checkbox" switch role="switch" data-rm-watch ${state.meWatch ? "checked" : ""}>
-              <span class="rm-sw" aria-hidden="true"></span>
-            </span>
-          </div>` : ""}
-        <div class="rm-slots">${slotsHtml}</div>
-        <div class="rm-addrow">
-          <button type="button" class="rm-add" data-rm-add-ai>＋ 🤖 AI 추가</button>
-          ${state.allowHotseat ? `<button type="button" class="rm-add" data-rm-add-hu>＋ 🙋 이 기기 사람</button>` : ""}
+        <div class="rm-grid">
+          <div class="rm-col-seats">
+            ${state.allowWatch ? `
+              <div class="rm-role-bar">
+                <label class="rm-role-txt" for="${swId}" style="cursor:pointer">
+                  <b>📺 TV 중계 / 관전 모드</b>
+                  <small>켜면 내 자리를 비우고 패·비밀 정보를 가린 채 큰 화면으로 보여 줘요</small>
+                </label>
+                <span class="rm-role-sw">
+                  <input id="${swId}" type="checkbox" switch role="switch" data-rm-watch ${state.meWatch ? "checked" : ""}>
+                  <span class="rm-sw" aria-hidden="true"></span>
+                </span>
+              </div>` : ""}
+            <div class="rm-slots">${slotsHtml}</div>
+            <div class="rm-addrow">
+              <button type="button" class="rm-add" data-rm-add-ai>＋ 🤖 AI 추가</button>
+              ${state.allowHotseat ? `<button type="button" class="rm-add" data-rm-add-hu>＋ 🙋 이 기기 사람</button>` : ""}
+            </div>
+          </div>
+          <div class="rm-col-ctrl">
+            <div data-rm-opts-anchor></div>
+            <div class="rm-actions">
+              <button type="button" class="btn primary big" data-rm-start></button>
+              ${(opts.onOnlineHost || opts.onOnlineJoin) ? `<div class="rm-subacts">
+                ${opts.onOnlineHost ? `<button type="button" class="btn rm-btn-tv" data-rm-host></button>` : ""}
+                ${opts.onOnlineJoin ? `<button type="button" class="btn rm-btn-join" data-rm-join>🌐 친구 방 들어가기</button>` : ""}
+              </div>` : ""}
+            </div>
+            ${footHtml}
+          </div>
         </div>
-        <div data-rm-opts-anchor></div>
-        <div class="rm-actions">
-          <button type="button" class="btn primary big" data-rm-start></button>
-          ${(opts.onOnlineHost || opts.onOnlineJoin) ? `<div class="rm-subacts">
-            ${opts.onOnlineHost ? `<button type="button" class="btn rm-btn-tv" data-rm-host></button>` : ""}
-            ${opts.onOnlineJoin ? `<button type="button" class="btn rm-btn-join" data-rm-join>🌐 친구 방 들어가기</button>` : ""}
-          </div>` : ""}
-        </div>
-        ${footHtml}
       `;
 
       const anchor = wrap.querySelector("[data-rm-opts-anchor]");

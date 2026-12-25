@@ -731,7 +731,9 @@ button { font: inherit; cursor: pointer; }
 .q-card.q-rank .q-tx b { color: var(--gold); font-size: 15px; }
 .q-card.q-rank .q-tx small { color: #f3e3b0; }
 .q-card.q-rank:hover { border-color: var(--gold); }
-#rankBtn, #bankBtn { display: none; }   /* 머리글의 랭킹·은행 단추는 모든 폭에서 숨김 — 아래 빠른 띠가 한 곳 (요소·누르기 동작은 다른 코드가 써서 남김) */
+.dash-sec { margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: grid; gap: 12px; }
+.dash-sec .section-head { margin-bottom: 2px; }
+.featured-sec { margin-top: 26px; }
 @media (max-width: 640px) {
   .quick-strip { flex-wrap: wrap; }
   .q-card.q-rank { flex: 1 1 100%; }
@@ -765,9 +767,9 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 440px) { .col-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
 .daily-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin: -6px 0 18px; padding: 10px 14px; border-radius: 12px;
-  border: 1px solid rgba(251, 191, 36, 0.28);
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(26, 159, 255, 0.08));
+  margin: 0 0 14px; padding: 9px 14px; border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.11), rgba(26, 159, 255, 0.08));
 }
 .daily-head { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #fde68a; font-weight: 700; white-space: nowrap; }
 .daily-head small { color: var(--muted); font-weight: 500; font-size: 12px; }
@@ -798,6 +800,7 @@ button { font: inherit; cursor: pointer; }
         <span class="ic">🔍</span>
         <input type="search" id="searchInput" placeholder="게임, 태그, AI 검색..." aria-label="게임 검색">
       </div>
+      <button class="host-badge" id="dashJumpBtn" type="button" title="오늘 판수 · AI 브리핑 · 관리자 구역으로 이동">📊 현황</button>
       <button class="host-badge" id="mstBtn" type="button" title="복기에서 모은 아쉬운 장면 다시 해 보기" hidden>📒 아쉬운 장면</button>
       <button class="host-badge active" id="bankBtn" type="button" title="은행 · 손익 · 정산" hidden>🏦 은행</button>
       <button class="host-badge active" id="rankBtn" type="button" title="게임별 랭킹 · 상대 전적 · 최근 7일">🏆 랭킹</button>
@@ -808,49 +811,7 @@ button { font: inherit; cursor: pointer; }
 </header>
 
 <main class="container">
-  <!-- 👑 관리자 전용 구역 (보라 테두리): 🔔 신청자 · 👥 방문자(이름 목록) · 관리 도구 바로가기 -->
-  <section class="adm-row" id="admRow" hidden>
-    <div class="adm-strip"><span id="admHead">👑 관리자 전용</span><small id="admHint">나(관리자)한테만 보여요</small></div>
-    <div class="adm-panel" id="pnlReq">
-      <button class="adm-h" id="pnlReqH" type="button" aria-expanded="false"><span>🔔 신청자</span><span class="adm-n" id="pnlReqN">0</span><span class="adm-arr">▾</span></button>
-      <div class="adm-b" id="pnlReqB" hidden>
-        <!-- 🔔 허용 요청 목록 (Gate.mountRequests 가 채움) -->
-        <section id="reqBox" hidden></section>
-        <div class="adm-soft" id="reqEmpty">기다리는 신청이 없어요.</div>
-      </div>
-    </div>
-    <!-- 👥 방문자 이름 목록 (관리자만 — Gate.mountVisitors) -->
-    <section id="visitBox" hidden></section>
-    <div class="adm-tools" id="admTools" hidden>
-      <a class="adm-tool" href="logs.html">📊 게임 기록</a>
-      <button class="adm-tool" id="admDevBtn" type="button">🔧 기기 관리</button>
-      <button class="adm-tool" id="admSettleBtn" type="button">🏦 은행 정산</button>
-    </div>
-  </section>
-  <!-- 모두에게: 📈 활발한 정도 · 🤖 AI 브리핑 (규칙으로 만든 요약, LLM 호출 없음) -->
-  <section class="pub-row" id="pubRow" hidden>
-    <div class="adm-panel" id="pnlAct">
-      <div class="adm-h"><span>📈 활발한 정도</span><span class="adm-n" id="pnlActN">-</span></div>
-      <div class="adm-b" id="pnlActB"><span class="adm-soft">불러오는 중…</span></div>
-    </div>
-    <div class="adm-panel" id="pnlBrief">
-      <div class="adm-h"><span>🤖 AI 브리핑</span></div>
-      <div class="adm-b" id="pnlBriefB"><span class="adm-soft">불러오는 중…</span></div>
-    </div>
-  </section>
-  <!-- 모두에게: 랭킹 · 방문자 수(관리자는 위 구역에서 이름 목록으로) · 은행 (랭킹은 크게) -->
-  <section class="quick-strip" id="quickStrip">
-    <button class="q-card q-rank" id="qRank" type="button"><span class="q-ic">🏆</span><span class="q-tx"><b>랭킹</b><small id="qRankT">게임별 순위 · 상대 전적 · 최근 7일</small></span></button>
-    <button class="q-card q-vis" id="qVis" type="button" hidden><span class="q-ic">👥</span><span class="q-tx"><b>방문자</b><small id="qVisT"></small></span></button>
-    <button class="q-card q-bank" id="qBank" type="button" hidden><span class="q-ic">🏦</span><span class="q-tx"><b>은행</b><small>손익 · 정산 (원)</small></span></button>
-  </section>
-  <div class="section-head">
-    <h2>🔥 추천 & 대표 게임 (FEATURED & RECOMMENDED)</h2>
-    <span id="featuredHint">카드를 눌러 미리보기 · 모든 게임 혼자 & 친구랑 지원</span>
-  </div>
-
-  <section class="hero" id="heroBox"></section>
-  <div class="hero-thumbs" id="heroThumbs"></div>
+  <!-- 게임 우선 배치(CLS=0): 상단 비동기 패널을 아래 대시보드로 내려 게임 카드가 로딩 중 밀리지 않게 고정 -->
   <section class="daily-bar" id="dailyBar" aria-label="오늘의 1판">
     <div class="daily-head"><span>🗓️ 오늘의 1판</span><small id="dailyDate"></small></div>
     <div class="daily-chips">
@@ -879,6 +840,54 @@ button { font: inherit; cursor: pointer; }
   <div class="tv-tip" id="tvTip" hidden></div>
 
   <section class="grid" id="grid"><p style="color:var(--muted)">게임 목록을 불러오는 중…</p></section>
+
+  <section class="featured-sec">
+    <div class="section-head">
+      <h2>🔥 추천 & 대표 게임 (FEATURED & RECOMMENDED)</h2>
+      <span id="featuredHint">카드를 눌러 미리보기 · 모든 게임 혼자 & 친구랑 지원</span>
+    </div>
+    <section class="hero" id="heroBox"></section>
+    <div class="hero-thumbs" id="heroThumbs"></div>
+  </section>
+
+  <!-- 하단 아케이드 현황 & 관리자 대시보드 (비동기 로딩 시 게임 목록이 아래로 밀리지 않음) -->
+  <section class="dash-sec" id="dashSec" aria-label="아케이드 현황 및 관리자 대시보드">
+    <div class="section-head">
+      <h2>📊 아케이드 현황 · 브리핑 · 관리</h2>
+      <span>실시간 통계 · 최근 7일 기록 · 관리자 도구</span>
+    </div>
+    <section class="quick-strip" id="quickStrip">
+      <button class="q-card q-rank" id="qRank" type="button"><span class="q-ic">🏆</span><span class="q-tx"><b>랭킹</b><small id="qRankT">게임별 순위 · 상대 전적 · 최근 7일</small></span></button>
+      <button class="q-card q-vis" id="qVis" type="button" hidden><span class="q-ic">👥</span><span class="q-tx"><b>방문자</b><small id="qVisT"></small></span></button>
+      <button class="q-card q-bank" id="qBank" type="button" hidden><span class="q-ic">🏦</span><span class="q-tx"><b>은행</b><small>손익 · 정산 (원)</small></span></button>
+    </section>
+    <section class="pub-row" id="pubRow" hidden>
+      <div class="adm-panel" id="pnlAct">
+        <div class="adm-h"><span>📈 활발한 정도</span><span class="adm-n" id="pnlActN">-</span></div>
+        <div class="adm-b" id="pnlActB"><span class="adm-soft">불러오는 중…</span></div>
+      </div>
+      <div class="adm-panel" id="pnlBrief">
+        <div class="adm-h"><span>🤖 AI 브리핑</span></div>
+        <div class="adm-b" id="pnlBriefB"><span class="adm-soft">불러오는 중…</span></div>
+      </div>
+    </section>
+    <section class="adm-row" id="admRow" hidden>
+      <div class="adm-strip"><span id="admHead">👑 관리자 전용</span><small id="admHint">나(관리자)한테만 보여요</small></div>
+      <div class="adm-panel" id="pnlReq">
+        <button class="adm-h" id="pnlReqH" type="button" aria-expanded="false"><span>🔔 신청자</span><span class="adm-n" id="pnlReqN">0</span><span class="adm-arr">▾</span></button>
+        <div class="adm-b" id="pnlReqB" hidden>
+          <section id="reqBox" hidden></section>
+          <div class="adm-soft" id="reqEmpty">기다리는 신청이 없어요.</div>
+        </div>
+      </div>
+      <section id="visitBox" hidden></section>
+      <div class="adm-tools" id="admTools" hidden>
+        <a class="adm-tool" href="logs.html">📊 게임 기록</a>
+        <button class="adm-tool" id="admDevBtn" type="button">🔧 기기 관리</button>
+        <button class="adm-tool" id="admSettleBtn" type="button">🏦 은행 정산</button>
+      </div>
+    </section>
+  </section>
 
   <section class="info-strip">
     <div class="info-box">
@@ -941,7 +950,7 @@ button { font: inherit; cursor: pointer; }
 <script src="common/gate.js?v=25"></script>
 <script src="common/mistakes.js?v=2"></script>
 <script src="common/me.js?v=19"></script>
-<script src="common/rank.js?v=17"></script>
+<script src="common/rank.js?v=18"></script>
 <script src="common/arena-mock.js?v=11"></script>
 <script src="common/arena.js?v=17"></script>
 <script src="common/bank.js?v=14"></script>
@@ -1894,6 +1903,7 @@ button { font: inherit; cursor: pointer; }
       try {   // 📈·🤖 는 누구나 (rank_days·rank 는 로그인한 누구나 읽음). '지금 접속'은 game_presence 를 읽는 기기만 (live 없으면 그 줄을 뺌)
         $("pubRow").hidden = !(sm || isAdm());   // 기록을 못 읽는 손님 화면엔 안내 문구 없이 칸 자체를 숨김
         drawActivity(sm); drawBrief(sm, raw, live);
+        if ($("dashJumpBtn") && sm) $("dashJumpBtn").textContent = `📊 오늘 ${sm.today}판` + (reqCount ? ` · 🔔${reqCount}` : "");
       } catch (e) {}
       drawQuick(sm, raw, live);
     } catch (e) {} finally { homeBusy = false; }
@@ -2174,15 +2184,37 @@ button { font: inherit; cursor: pointer; }
     $("hostModal").hidden = true;
   };
 
+  if ($("dashJumpBtn")) $("dashJumpBtn").onclick = () => {
+    const sec = $("dashSec");
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   if ($("dailyDate")) $("dailyDate").textContent = kst();
-  // 초기 로드
+  // 초기 로드 — games.json 받자마자 캐시 순위로 즉시 렌더(0ms 고정, 밀림 없음) → 통계·권한은 백그라운드 반영
   fetch("games.json", { cache: "no-store" })
     .then(r => r.json())
     .then(async list => {
-      await checkPermissions();
-      allGames = list;
+      let cachedPlays = {};
+      try { cachedPlays = JSON.parse(localStorage.getItem("arcade.plays.v1") || "{}") || {}; } catch (e) {}
+      const applyOrder = playsMap => {
+        const pn = id => (playsMap[id] && playsMap[id].n) || 0;
+        const byPlays = list.reduce((t, x) => t + pn(x.id), 0) >= 30;
+        allGames = list.slice().sort((a, b) => (byPlays ? pn(b.id) - pn(a.id) : 0) || (b.q || 0) - (a.q || 0));
+      };
+      applyOrder(cachedPlays);
       syncVisibleGames();
-      // 🔥 추천 순서: 실제로 한 판 수가 많은 게임부터 (메인 랭킹의 날짜별 판 수 rank_days 를 모두 더함, 11-01 베니 님) · 못 읽으면 열어 본 수(game_plays) · 그 전엔 완성도(q)
+      if (games[0]) featuredId = games[0].id;
+      renderCatalog();
+      renderFeatured();
+
+      // 권한·통계·관리자 구역은 백그라운드에서 갱신 (#grid 아래 대시보드만 확장 → 위쪽 게임 버튼 밀림 0px)
+      await checkPermissions();
+      const prevLen = games.length;
+      syncVisibleGames();
+      if (games.length !== prevLen) { renderCatalog(); renderFeatured(); }
+      mountReqs();
+      refreshHome();
+      loadStatsSoon();
+
       let plays = {};
       try {
         if (window.Arena && Arena.init && !Arena.mock) {
@@ -2193,19 +2225,13 @@ button { font: inherit; cursor: pointer; }
         }
       } catch (e) { plays = {}; }
       if (!Object.keys(plays).length) plays = await fetch("https://benny-meeting-default-rtdb.asia-southeast1.firebasedatabase.app/game_plays.json", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).catch(() => null) || {};
-      const pn = id => (plays[id] && plays[id].n) || 0, byPlays = allGames.reduce((t, x) => t + pn(x.id), 0) >= 30;
-      allGames.sort((a, b) => (byPlays ? pn(b.id) - pn(a.id) : 0) || (b.q || 0) - (a.q || 0));
-      syncVisibleGames();
-      const firstF = games[0];                                   // 가장 많이 한 게임이 맨 앞
-      if (firstF) featuredId = firstF.id;
-      if (isAdmin) {
-        // 📊 게임 기록은 👑 관리자 전용 구역 안 단추 하나만 (위쪽 알약은 겹쳐서 뺌, 11-01)
+      if (Object.keys(plays).length) {
+        try { localStorage.setItem("arcade.plays.v1", JSON.stringify(plays)); } catch (e) {}
+        applyOrder(plays);
+        syncVisibleGames();
+        if (games[0]) featuredId = games[0].id;
+        renderFeatured(); // 하단 추천 히어로만 부드럽게 갱신, 상단 #grid 순서는 눌러야 할 버튼이 바뀌지 않게 다음 방문에 반영
       }
-      renderFeatured();
-      renderCatalog();
-      mountReqs();
-      refreshHome();
-      loadStatsSoon();
     });
 })();
 </script>

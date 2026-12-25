@@ -1,31 +1,312 @@
-/* 베니 라이어 — RoomUI 통합 대기실 + TV 중계 비밀 가림 + 온라인 멀티(ArenaUI) + AI 선생님 */
+/* 베니 라이어 v2 — RoomUI 2단 통합 대기실 + 3종 테마 + 실시간 토론 대화창 + 1분 규칙 브리핑 + 풍부한 전적/랭킹 */
 (() => {
   "use strict";
   const L = window.BennyLiar;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+  const THEME_KEY = "liar.theme.v1";
+  const STATS_KEY = "liar.stats.v1";
+
   let mode = "idle"; // idle | local | online
   let isHost = false;
   let isSpec = false;
   let net = null;
-  let st = null;       // host/local authoritative state
-  let view = null;     // publicView for this screen
+  let st = null;
+  let view = null;
   let revealOpen = false;
   let aiTimer = null;
   let coachOn = false;
   let coachUI = null;
   let roomCtl = null;
   let lastCfg = { topicId: "random", mode: "normal", rounds: 1, fillAi: true };
-  let lastLocalOpts = null;
   let scoreReported = false;
+  let chatSeq = 0;
+  let chatUnread = 0;
+  let chatOffFn = null;
 
   const stopAiTimer = () => { if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; } };
+
+  // ── 1. 3종 디자인 테마 스위처 (🌙 선명 다크 / ☀️ 밝은 보드 / 🌿 보드카페)
+  function applyTheme(t) {
+    const theme = (t === "paper" || t === "felt") ? t : "dark";
+    document.documentElement.dataset.theme = theme;
+    const cs = document.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.content = theme === "paper" ? "light" : "dark";
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.content = theme === "paper" ? "#f4efe6" : theme === "felt" ? "#0a201c" : "#0b1220";
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    document.querySelectorAll("#themeBar [data-theme]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.theme === theme));
+    });
+  }
+  const initTheme = (() => { try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; } })();
+  applyTheme(initTheme);
+  $("themeBar").addEventListener("click", e => {
+    const b = e.target.closest("[data-theme]");
+    if (b) applyTheme(b.dataset.theme);
+  });
+
+  // ── 2. 로컬 전적 저장소 (오프라인·온라인 통합 풍부한 통계)
+  function loadStats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STATS_KEY) || "null");
+      if (raw && typeof raw === "object") return raw;
+    } catch (e) {}
+    return { n: 0, w: 0, l: 0, pts: 0, streak: 0, bestStreak: 0, citN: 0, citW: 0, liarN: 0, liarW: 0, revW: 0, hist: [] };
+  }
+  function saveStats(s) {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (e) {}
+  }
+  function recordLocalStats(v, won) {
+    const s = loadStats();
+    const wasLiar = v.myIdx === v.liarIdx;
+    const gained = (v.roundScores && v.roundScores[v.myIdx]) || 0;
+    s.n++;
+    if (won) { s.w++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak); }
+    else { s.l++; s.streak = 0; }
+    s.pts += gained;
+    if (wasLiar) {
+      s.liarN++;
+      if (won) s.liarW++;
+      if (won && v.liarGuess === v.secretWord) s.revW++;
+    } else {
+      s.citN++;
+      if (won) s.citW++;
+    }
+    s.hist = [{
+      t: Date.now(),
+      topic: v.topicName,
+      word: v.secretWord,
+      role: wasLiar ? "라이어" : "시민",
+      won,
+      pts: gained,
+    }].concat(s.hist || []).slice(0, 8);
+    saveStats(s);
+  }
+
+  // ── 3. 실시간 토론 대화창 (오프라인 AI 토론 + 온라인 방 채팅 통합)
+  function clearChat(tagText) {
+    $("chatLog").innerHTML = "";
+    $("chatModeTag").textContent = tagText || "실시간 토론";
+    chatUnread = 0;
+    syncUnread();
+  }
+  function syncUnread() {
+    const el = $("chatUnread");
+    if (!el) return;
+    const isMobile = window.innerWidth < 860;
+    const panelOpen = $("chatPanel").classList.contains("open");
+    if (!isMobile || panelOpen) chatUnread = 0;
+    el.hidden = chatUnread <= 0;
+    el.textContent = chatUnread > 9 ? "9+" : String(chatUnread);
+  }
+  function pushChat(who, text, kind = "other") {
+    const log = $("chatLog");
+    if (!log) return;
+    const row = document.createElement("div");
+    row.className = `lr-cmsg ${kind}`;
+    row.innerHTML = kind === "sys"
+      ? `<span>${esc(text)}</span>`
+      : `<b>${esc(who)}</b><span>${esc(text)}</span>`;
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    if (kind !== "me" && window.innerWidth < 860 && !$("chatPanel").classList.contains("open")) {
+      chatUnread++;
+      syncUnread();
+    }
+  }
+  function maybeAiChatter(event, extra = {}) {
+    if (mode !== "local" || !st || st.phase === "result") return;
+    const msg = L.pickAiChat(st, event, Object.assign({ seq: ++chatSeq }, extra));
+    if (msg) setTimeout(() => { if (mode === "local" && st) pushChat(`${msg.name} (AI)`, msg.text, "other"); }, 350);
+  }
+  function sendDiscussion(raw) {
+    const txt = String(raw || "").trim().slice(0, 100);
+    if (!txt) return;
+    if (mode === "online" && net && net.chat) {
+      net.chat(txt).catch(() => {});
+    } else {
+      const meName = (view && view.myIdx >= 0 && view.players[view.myIdx] && view.players[view.myIdx].name) || "나";
+      pushChat(meName, txt, "me");
+      maybeAiChatter("reply", { text: txt, excludeIdx: view ? view.myIdx : -1 });
+    }
+  }
+
+  $("chatForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = $("chatInput");
+    sendDiscussion(inp.value);
+    inp.value = "";
+  });
+  $("chatQuick").addEventListener("click", e => {
+    const b = e.target.closest("[data-q]");
+    if (b) sendDiscussion(b.dataset.q);
+  });
+  $("chatToggleBtn").onclick = () => {
+    const open = $("chatPanel").classList.toggle("open");
+    $("chatToggleBtn").setAttribute("aria-expanded", String(open));
+    syncUnread();
+    if (open) $("chatLog").scrollTop = $("chatLog").scrollHeight;
+  };
+  $("chatCloseBtn").onclick = () => {
+    $("chatPanel").classList.remove("open");
+    $("chatToggleBtn").setAttribute("aria-expanded", "false");
+  };
 
   function showPlay(on) {
     document.body.classList.toggle("playing", !!on);
     $("play").hidden = !on;
     $("home").hidden = !!on;
+    if (!on) {
+      $("chatPanel").classList.remove("open");
+      document.body.classList.remove("is-tv");
+    }
+  }
+
+  // ── 4. ❓ 하는 법 — 1분 움직이는 규칙 브리핑 (Tutorial.open) + 안전 폴백
+  function showRules() {
+    if (window.Tutorial && Tutorial.open) {
+      Tutorial.open({
+        id: "liar",
+        title: "🕵️ 베니 라이어 1분 규칙 브리핑",
+        autoplay: false,
+        steps: [
+          {
+            tag: "STEP 1 · 비밀 역할 배정",
+            title: "시민은 제시어를, 라이어는 주제만 알아요!",
+            boardHtml: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px">
+              <div style="padding:12px;border-radius:12px;background:rgba(99,102,241,.22);border:1.5px solid #818cf8;text-align:center">
+                <div style="font-size:24px">🙂</div><b style="color:#fff">시민</b><div style="color:#fde68a;font-weight:800;margin-top:4px">떡볶이</div>
+              </div>
+              <div style="padding:12px;border-radius:12px;background:rgba(239,68,68,.22);border:1.5px solid #f87171;text-align:center">
+                <div style="font-size:24px">🕵️</div><b style="color:#fff">라이어</b><div style="color:#fca5a5;font-weight:800;margin-top:4px">주제: 음식 (?)</div>
+              </div>
+            </div>`,
+            body: "각자 카드를 눌러 <b>비밀 제시어</b>를 확인합니다. <b>바보 모드</b>를 고르면 라이어가 같은 주제의 살짝 다른 단어(예: 라면)를 받아 본인도 라이어인지 모르게 돼요!",
+          },
+          {
+            tag: "STEP 2 · 한 줄 힌트 & 실시간 토론",
+            title: "들키지 않게 설명하고, 대화창에서 추리해요!",
+            boardHtml: `<div style="display:grid;gap:6px;width:100%;max-width:360px;font-size:13px">
+              <div style="padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.08)"><b>다오:</b> 쫄깃하고 매콤해요!</div>
+              <div style="padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.08)"><b>배찌:</b> 학교 앞 간식 느낌이에요</div>
+              <div style="padding:8px 11px;border-radius:10px;background:rgba(239,68,68,.18);border:1px solid #f87171"><b>디지니:</b> 따뜻할 때 맛있어요… (수상!)</div>
+            </div>`,
+            body: "시민은 라이어가 눈치채지 못할 만큼만 힌트를 주고, 라이어는 앞사람 말에서 감을 잡아 자연스럽게 묻어가야 해요. 오른쪽 <b>💬 토론 대화창</b>에서 자유롭게 의심하고 반박해 보세요!",
+          },
+          {
+            tag: "STEP 3 · 투표 & 라이어 최후 반격",
+            title: "라이어를 잡아도 제시어를 맞히면 역전승!",
+            boardHtml: `<div style="display:grid;gap:8px;text-align:center;width:100%;max-width:340px">
+              <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,.18);border:1px solid #34d399;color:#d1fae5"><b>시민 승 (+2점)</b>: 라이어 지목 + 반격 실패</div>
+              <div style="padding:10px;border-radius:12px;background:rgba(245,158,11,.18);border:1px solid #fbbf24;color:#fef3c7"><b>라이어 승 (+3점)</b>: 투표 생존/동률 또는 제시어 역전 맞히기!</div>
+            </div>`,
+            body: "다수결로 라이어를 지목하면, 라이어에게 <b>주제 후보 12개 중 제시어를 맞힐 마지막 기회</b>가 주어져요. 엉뚱한 시민을 찍거나 동률이면 라이어 즉시 승리!",
+          },
+          {
+            tag: "STEP 4 · TV 중계 & 폰 멀티",
+            title: "거실 TV는 중계 보드, 폰은 비밀 카드!",
+            boardHtml: `<div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
+              <div style="padding:12px 16px;border-radius:12px;background:rgba(2,132,199,.22);border:1.5px solid #38bdf8;text-align:center">📺 <b>TV 중계 화면</b><br><small style="color:#bae6fd">제시어·라이어 완전 가림</small></div>
+              <span style="font-size:20px">⇄</span>
+              <div style="padding:12px 16px;border-radius:12px;background:rgba(99,102,241,.22);border:1.5px solid #818cf8;text-align:center">📱 <b>각자 스마트폰</b><br><small style="color:#e0e7ff">QR 스캔 → 내 역할만 확인</small></div>
+            </div>`,
+            body: "대기실에서 <b>📺 TV 중계 / 관전 모드</b>를 켜고 <b>🔗 TV 중계 · QR 방 열기</b>를 누르면 PC/TV는 자리에서 빠져 비밀 단어가 절대 새지 않는 중계 보드만 보여 줘요.",
+          },
+        ],
+      });
+      return;
+    }
+    if (window.Cozy && Cozy.modal) {
+      Cozy.modal({
+        title: "🕵️ 베니 라이어 하는 법",
+        html: `<ul class="howto" style="text-align:left">
+          <li>시민들은 같은 <b>비밀 제시어</b>를, 라이어 1명은 주제만 받아요. (바보 모드는 유사 단어!)</li>
+          <li>돌아가며 한 줄 힌트를 내고, <b>💬 토론 대화창</b>에서 수상한 사람을 추리해요.</li>
+          <li>투표로 라이어를 지목하면 라이어가 제시어를 맞힐 마지막 반격 기회가 생겨요!</li>
+          <li><b>📺 TV 중계 모드</b>에서는 경기 종료 전까지 비밀 단어와 라이어가 절대 안 보여요.</li>
+        </ul>`,
+        buttons: [{ label: "알겠어요", primary: true }],
+        dismiss: true,
+      });
+    }
+  }
+
+  // ── 5. 🏆 풍부한 전적 & 글로벌 랭킹 2탭 모달
+  function openRanking() {
+    const s = loadStats();
+    const rate = (w, n) => (n ? Math.round((w / n) * 100) : 0);
+    const html = `
+      <div class="lr-rk-tabs" role="tablist">
+        <button type="button" class="btn primary" data-rktab="mine" aria-pressed="true">📊 내 전적 · 통계</button>
+        <button type="button" class="btn" data-rktab="global" aria-pressed="false">🏆 전체 · 친구 랭킹</button>
+      </div>
+      <div id="lrRkMine">
+        <div class="lr-stat-grid">
+          <div class="lr-stat-box"><span>총 판수</span><b>${s.n}판</b></div>
+          <div class="lr-stat-box"><span>전체 승률</span><b>${rate(s.w, s.n)}%</b></div>
+          <div class="lr-stat-box"><span>누적 점수</span><b>${s.pts}점</b></div>
+          <div class="lr-stat-box"><span>최고 연승</span><b>🔥 ${s.bestStreak}</b></div>
+          <div class="lr-stat-box"><span>라이어 역전승</span><b>⚡ ${s.revW}회</b></div>
+          <div class="lr-stat-box"><span>현재 연승</span><b>${s.streak}연승</b></div>
+        </div>
+        <div class="lr-role-bars">
+          <div class="lr-rbar">
+            <div class="lr-rbar-hd"><span>🙂 시민 승률 (${s.citW}승 / ${s.citN}판)</span><b>${rate(s.citW, s.citN)}%</b></div>
+            <div class="lr-rbar-tr"><i style="width:${rate(s.citW, s.citN)}%"></i></div>
+          </div>
+          <div class="lr-rbar">
+            <div class="lr-rbar-hd"><span>🕵️ 라이어 승률 (${s.liarW}승 / ${s.liarN}판)</span><b>${rate(s.liarW, s.liarN)}%</b></div>
+            <div class="lr-rbar-tr"><i style="width:${rate(s.liarW, s.liarN)}%"></i></div>
+          </div>
+        </div>
+        <div style="text-align:left;font:800 0.86rem var(--round);margin-bottom:6px;color:var(--ink)">📜 최근 기록</div>
+        <div class="lr-hist">
+          ${s.hist && s.hist.length
+            ? s.hist.map(h => `<div class="lr-hist-row">
+                <span>${h.won ? "✅" : "❌"} <b>${esc(h.word)}</b> <small style="color:var(--soft)">(${esc(h.topic)} · ${esc(h.role)})</small></span>
+                <b style="color:var(--gold)">+${h.pts}점</b>
+              </div>`).join("")
+            : `<p style="margin:6px 0;color:var(--soft);font-size:0.86rem">아직 플레이 기록이 없어요. 첫 판을 끝내면 역할별 승률과 기록이 바로 쌓여요!</p>`}
+        </div>
+      </div>
+      <div id="lrRkGlobal" hidden>
+        <div id="lrRkMount"></div>
+      </div>
+    `;
+    if (window.Cozy && Cozy.modal) {
+      Cozy.modal({
+        title: "🏆 베니 라이어 랭킹 · 전적",
+        html,
+        buttons: [
+          { label: "🌐 전체 아케이드 랭킹", onClick: () => { if (window.GRank) GRank.open("liar"); } },
+          { label: "닫기", primary: true },
+        ],
+        dismiss: true,
+      });
+      const ov = document.querySelector(".overlay:last-of-type");
+      if (!ov) return;
+      let mounted = false;
+      ov.querySelectorAll("[data-rktab]").forEach(btn => {
+        btn.onclick = () => {
+          const isMine = btn.dataset.rktab === "mine";
+          ov.querySelectorAll("[data-rktab]").forEach(x => {
+            const on = x === btn;
+            x.classList.toggle("primary", on);
+            x.setAttribute("aria-pressed", String(on));
+          });
+          ov.querySelector("#lrRkMine").hidden = !isMine;
+          ov.querySelector("#lrRkGlobal").hidden = isMine;
+          if (!isMine && !mounted) {
+            mounted = true;
+            if (window.GRank && GRank.mount) GRank.mount(ov.querySelector("#lrRkMount"), "liar");
+          }
+        };
+      });
+    } else if (window.GRank) {
+      GRank.open("liar");
+    }
   }
 
   function updateCoach() {
@@ -34,7 +315,7 @@
       return;
     }
     const adv = L.coachAdvice(view);
-    const html = `<div style="display:grid;gap:6px;font-size:13px;line-height:1.45">
+    const html = `<div style="display:grid;gap:6px;font-size:13.5px;line-height:1.5">
       <div><b>👀 흐름</b>: ${esc(adv.opp)}</div>
       <div><b>📊 상황</b>: ${esc(adv.me)}</div>
       <div><b>💡 팁</b>: ${esc(adv.tip)}</div>
@@ -54,18 +335,7 @@
     $("coachBtn").setAttribute("aria-pressed", String(coachOn));
     updateCoach();
   };
-
-  function showRules() {
-    const body = `
-      <ul class="howto" style="text-align:left">
-        <li>시민들은 같은 <b>비밀 제시어</b>를 받고, <b>라이어 1명</b>은 제시어를 모른 채 주제만 알아요. (바보 모드는 유사한 다른 단어!)</li>
-        <li>돌아가며 한 줄 힌트를 말한 뒤, 투표로 라이어를 지목해요.</li>
-        <li>라이어가 지목되면 최후 반격으로 제시어를 맞혀 역전할 수 있어요!</li>
-        <li><b>TV 중계 모드</b>에서는 경기 종료 전까지 비밀 단어와 라이어가 절대 화면에 안 떠요.</li>
-      </ul>`;
-    if (window.Cozy && Cozy.modal) Cozy.modal("🕵️ 베니 라이어 규칙", body, [{ label: "닫기", primary: true }]);
-    else alert("시민은 같은 단어, 라이어는 주제만! 힌트를 주고받아 투표로 라이어를 찾아보세요.");
-  }
+  $("inRulesBtn").onclick = showRules;
 
   function buildOptionUI(el, cfg, setCfg) {
     el.innerHTML = `
@@ -106,7 +376,6 @@
     };
   }
 
-  // 온라인 방장: 플레이어별 맞춤 publicView 만 개별 전송 (TV 중계·관전자 = -1 마스킹 뷰)
   function publishOnline() {
     if (mode !== "online" || !isHost || !net || !st) return;
     const pl = net.players || {};
@@ -137,7 +406,18 @@
     maybeReportScore();
   }
 
-  function commitHostState() {
+  function commitHostState(prevPhase) {
+    if (st && prevPhase && prevPhase !== st.phase) {
+      if (st.phase === "clue") pushChat("", `💬 힌트 라운드 시작! 주제: ${st.topicName}`, "sys");
+      else if (st.phase === "vote") {
+        pushChat("", "🗳️ 모든 힌트가 나왔어요! 대화창에서 토론하고 라이어를 지목하세요.", "sys");
+        maybeAiChatter("vote");
+      } else if (st.phase === "guess") {
+        pushChat("", "⚡ 라이어가 지목됐어요! 최후 반격으로 제시어를 맞힐 수 있을까요?", "sys");
+      } else if (st.phase === "result") {
+        pushChat("", `🏁 결과 공개: 제시어 '${st.secretWord}' · ${st.winReason}`, "sys");
+      }
+    }
     if (mode === "online") publishOnline();
     else refreshLocal();
   }
@@ -147,6 +427,7 @@
     scoreReported = true;
     const won = (view.winner === "citizens" && view.myIdx !== view.liarIdx)
       || (view.winner === "liar" && view.myIdx === view.liarIdx);
+    recordLocalStats(view, won);
     if (window.GRank && GRank.result) {
       try {
         GRank.result("liar", {
@@ -169,8 +450,12 @@
       if (ti >= 0 && st.players[ti].kind === "ai") {
         aiTimer = setTimeout(() => {
           if (!st || st.phase !== "clue") return;
+          const prev = st.phase;
           const txt = L.pickAiClue(st, ti);
-          if (L.submitClue(st, ti, txt)) commitHostState();
+          if (L.submitClue(st, ti, txt)) {
+            maybeAiChatter("clue", { excludeIdx: ti });
+            commitHostState(prev);
+          }
         }, fast);
       }
     } else if (st.phase === "vote") {
@@ -178,16 +463,18 @@
       if (pendingAi) {
         aiTimer = setTimeout(() => {
           if (!st || st.phase !== "vote") return;
+          const prev = st.phase;
           const target = L.pickAiVote(st, pendingAi.idx);
-          if (L.submitVote(st, pendingAi.idx, target)) commitHostState();
+          if (L.submitVote(st, pendingAi.idx, target)) commitHostState(prev);
         }, 420);
       }
     } else if (st.phase === "guess") {
       if (st.players[st.liarIdx].kind === "ai") {
         aiTimer = setTimeout(() => {
           if (!st || st.phase !== "guess") return;
+          const prev = st.phase;
           const g = L.pickAiGuess(st);
-          if (L.submitLiarGuess(st, st.liarIdx, g)) commitHostState();
+          if (L.submitLiarGuess(st, st.liarIdx, g)) commitHostState(prev);
         }, 900);
       }
     }
@@ -204,14 +491,18 @@
 
   function handleAction(act, actorIdx) {
     if (!st || !act || actorIdx < 0 || actorIdx >= st.players.length) return;
+    const prev = st.phase;
     if (act.t === "ready") {
-      if (L.markReady(st, actorIdx)) commitHostState();
+      if (L.markReady(st, actorIdx)) commitHostState(prev);
     } else if (act.t === "clue") {
-      if (L.submitClue(st, actorIdx, act.text)) commitHostState();
+      if (L.submitClue(st, actorIdx, act.text)) {
+        maybeAiChatter("clue", { excludeIdx: actorIdx });
+        commitHostState(prev);
+      }
     } else if (act.t === "vote") {
-      if (L.submitVote(st, actorIdx, Number(act.target))) commitHostState();
+      if (L.submitVote(st, actorIdx, Number(act.target))) commitHostState(prev);
     } else if (act.t === "guess") {
-      if (L.submitLiarGuess(st, actorIdx, act.word)) commitHostState();
+      if (L.submitLiarGuess(st, actorIdx, act.word)) commitHostState(prev);
     }
   }
 
@@ -313,7 +604,7 @@
       body.innerHTML = `
         <div class="lr-card">
           <h2>🗳️ 라이어 지목 투표 (${v.voteCount}/${v.players.length})</h2>
-          <p>${isSpec ? "각자 폰에서 의심되는 사람을 지목하고 있어요." : voted ? "투표 완료! 다른 사람을 기다리는 중이에요." : "가장 수상한 힌트를 낸 사람을 눌러 주세요."}</p>
+          <p>${isSpec ? "각자 폰에서 의심되는 사람을 지목하고 있어요." : voted ? "투표 완료! 다른 사람을 기다리는 중이에요." : "대화창으로 토론하고 가장 수상한 사람을 눌러 주세요."}</p>
           ${cluesList}
           ${!isSpec && !voted ? `<div class="lr-votes">
             ${v.players.filter(p => p.idx !== v.myIdx).map(p => `<button type="button" class="btn" data-vote="${p.idx}">👉 ${esc(p.name)}</button>`).join("")}
@@ -332,7 +623,7 @@
           <div class="lr-guess-grid">
             ${v.guessChoices.map(w => amLiar
               ? `<button type="button" class="btn" data-guess="${esc(w)}">${esc(w)}</button>`
-              : `<span class="btn" style="cursor:default;opacity:.75;text-align:center">${esc(w)}</span>`).join("")}
+              : `<span class="btn" style="cursor:default;opacity:.78;text-align:center">${esc(w)}</span>`).join("")}
           </div>
           ${cluesList}
         </div>`;
@@ -350,7 +641,7 @@
             <b>${v.winner === "citizens" ? "🎉 시민 승리!" : "🕵️ 라이어 승리!"}</b>
             <span class="word">${esc(v.secretWord)}</span>
             <p>${esc(v.winReason)}</p>
-            <p>라이어: <b style="font-size:15px;color:#fca5a5">${esc(liarP ? liarP.name : "?")}</b>${v.foolWord ? ` · 바보 단어: ${esc(v.foolWord)}` : ""}</p>
+            <p>라이어: <b style="font-size:1rem;color:#ef4444">${esc(liarP ? liarP.name : "?")}</b>${v.foolWord ? ` · 바보 단어: ${esc(v.foolWord)}` : ""}</p>
           </div>
           <div style="display:grid;gap:6px">
             ${v.players.map((p, i) => `<div class="lr-score-row ${i === v.liarIdx ? "liar" : ""}">
@@ -361,6 +652,7 @@
           ${cluesList}
           ${canReplay ? `<div class="row" style="gap:8px">
             <button type="button" class="btn primary grow" id="againBtn">🔄 한 판 더</button>
+            <button type="button" class="btn" id="resRankBtn">🏆 전적</button>
             ${mode === "online" ? `<button type="button" class="btn grow" id="lobbyBtn">🛋️ 대기실로</button>` : `<button type="button" class="btn grow" id="homeBtn">🏠 방으로</button>`}
           </div>` : `<p style="text-align:center">방장이 다음 판을 열면 바로 시작돼요.</p>`}
         </div>`;
@@ -376,8 +668,11 @@
           rounds: lastCfg.rounds,
           seed: Date.now() ^ Math.floor(Math.random() * 1e9),
         });
+        pushChat("", `🔄 새 판 시작! 주제: ${st.topicName}`, "sys");
         commitHostState();
       };
+      const rb = body.querySelector("#resRankBtn");
+      if (rb) rb.onclick = openRanking;
       const lobbyB = body.querySelector("#lobbyBtn");
       if (lobbyB) lobbyB.onclick = () => { if (window.ArenaUI && ArenaUI.toLobby) ArenaUI.toLobby(); };
       const homeB = body.querySelector("#homeBtn");
@@ -389,11 +684,11 @@
 
   function startLocalMatch({ seats, meWatch, cfg }) {
     stopAiTimer();
+    if (chatOffFn) { chatOffFn(); chatOffFn = null; }
     mode = "local";
     isHost = true;
     isSpec = !!meWatch;
     lastCfg = Object.assign({}, cfg);
-    lastLocalOpts = { seats, meWatch, cfg };
     scoreReported = false;
     revealOpen = false;
 
@@ -410,6 +705,8 @@
       rounds: cfg.rounds,
       seed: Date.now() ^ Math.floor(Math.random() * 1e9),
     });
+    clearChat(isSpec ? "AI 구경 토론" : "AI 실시간 토론");
+    pushChat("", `🕵️ 새 판 시작! 주제: ${st.topicName} (${st.mode === "fool" ? "바보 모드" : "정통 라이어"})`, "sys");
     showPlay(true);
     refreshLocal();
   }
@@ -437,12 +734,21 @@
       },
       onStart(ctx) {
         stopAiTimer();
+        if (chatOffFn) { chatOffFn(); chatOffFn = null; }
         mode = "online";
         net = ctx.net;
         isHost = ctx.role === "host";
         lastCfg = Object.assign({}, lastCfg, ctx.cfg || {});
         scoreReported = false;
         revealOpen = false;
+        clearChat(`방 ${ctx.code} 채팅`);
+        pushChat("", `🌐 온라인 방 ${ctx.code} 토론 대화창이 연결됐어요!`, "sys");
+        if (net && net.on) {
+          chatOffFn = net.on("chat", c => {
+            if (!c || !c.m) return;
+            pushChat(c.n || "친구", c.m, c.u === net.uid ? "me" : "other");
+          });
+        }
         showPlay(true);
 
         if (isHost) {
@@ -495,12 +801,14 @@
       },
       onLobby() {
         stopAiTimer();
+        if (chatOffFn) { chatOffFn(); chatOffFn = null; }
         st = null;
         view = null;
         showPlay(false);
       },
       onLeave() {
         stopAiTimer();
+        if (chatOffFn) { chatOffFn(); chatOffFn = null; }
         mode = "idle";
         net = null;
         st = null;
@@ -512,6 +820,7 @@
 
   function exitToMenu() {
     stopAiTimer();
+    if (chatOffFn) { chatOffFn(); chatOffFn = null; }
     if (mode === "online" && window.ArenaUI) {
       if (isHost && ArenaUI.toLobby) { ArenaUI.toLobby(); return; }
       if (ArenaUI.leave) ArenaUI.leave();
@@ -549,7 +858,7 @@
     },
     footerButtons: [
       { id: "rulesBtn", label: "❓ 하는 법", onClick: showRules },
-      { id: "rankBtn", label: "🏆 랭킹", onClick: () => { if (window.GRank) GRank.open("liar"); } },
+      { id: "rankBtn", label: "🏆 랭킹 · 전적", onClick: openRanking },
     ],
   });
 

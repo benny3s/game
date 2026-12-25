@@ -253,13 +253,18 @@
 .rk-chips button,.rk-seg button{flex:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;border-radius:99px;padding:6px 11px;font:700 13px inherit;cursor:pointer;white-space:nowrap}
 .rk-chips button.on,.rk-seg button.on{background:#f59e0b;color:#1c1917;border-color:#f59e0b}
 .rk-seg{display:flex;gap:6px}
-.rk-t{width:100%;border-collapse:collapse;font-size:13px}
-.rk-t th{font-size:12px;color:var(--soft,#94a3b8);font-weight:700;text-align:right;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.1)}
-.rk-t td{text-align:right;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+.rk-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.rk-t th{font-size:12.5px;color:var(--soft,#cbd5e1);font-weight:700;text-align:right;padding:6px 6px;border-bottom:1.5px solid var(--line,rgba(148,163,184,.22))}
+.rk-t td{text-align:right;padding:8px 5px;border-bottom:1px solid var(--line,rgba(148,163,184,.12));white-space:nowrap}
 .rk-t th:nth-child(-n+2),.rk-t td:nth-child(-n+2){text-align:left}
-.rk-t tr.me td{background:rgba(245,158,11,.12)}.rk-t td b{color:#fde68a}
-.rk-sub{font:800 14px var(--round,inherit);margin:4px 0 -4px}
-.rk-soft{color:var(--soft,#94a3b8);font-size:12.5px;margin:0}
+.rk-t tr.me td{background:rgba(245,158,11,.16)}.rk-t tr.top1 td{background:rgba(251,191,36,.08)}.rk-t td b{color:var(--gold,#fde68a)}
+.rk-wbar{display:inline-flex;align-items:center;gap:5px}
+.rk-wbar i{display:inline-block;width:36px;height:6px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden;vertical-align:middle}
+.rk-wbar i>b{display:block;height:100%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:99px}
+.rk-summary{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.rk-summary span{padding:4px 10px;border-radius:99px;background:var(--surf,rgba(30,45,71,.7));border:1px solid var(--line,rgba(148,163,184,.22));color:var(--ink)}
+.rk-sub{font:800 14.5px var(--round,inherit);margin:6px 0 -2px}
+.rk-soft{color:var(--soft,#cbd5e1);font-size:12.5px;margin:0}
 .rk-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:64px}
 .rk-bars div{background:#3fae7a;border-radius:4px 4px 0 0;min-height:2px;position:relative}
 .rk-bars span{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:10.5px;color:var(--soft,#94a3b8)}
@@ -303,11 +308,18 @@
       const mx = Math.max(1, ...plays);
       const vs = my && g[my.pid] && g[my.pid].vs ? Object.entries(g[my.pid].vs) : [];
       const lastCol = money && view === "f" ? "딴 돈" : "승점";
+      const myRankIdx = my ? rows.findIndex(r => r.pid === my.pid) : -1;
+      const totPlays7 = plays.reduce((a, b) => a + b, 0);
       body.innerHTML = `
         <div class="rk-chips">${games.map(x => `<button data-g="${x}" class="${x === cur ? "on" : ""}">${esc(NAMES[x] || x)}</button>`).join("")}</div>
         <div class="rk-seg">${[["all", "전체"], ["f", "👥 친구 판"], ["a", "🤖 AI 판"]].map(([v, l]) => `<button data-v="${v}" class="${v === view ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="rk-summary"><span>👥 참가자 ${rows.length}명</span><span>📅 최근 7일 ${totPlays7}판</span>${myRankIdx >= 0 ? `<span>🏅 내 순위 ${myRankIdx + 1}위</span>` : ""}</div>
         ${rows.length ? `<table class="rk-t"><tr><th>#</th><th>이름</th><th>판</th><th>승</th><th>패</th><th>승률</th><th>${lastCol}</th></tr>
-          ${rows.map((r, i) => `<tr class="${my && r.pid === my.pid ? "me" : ""}"><td>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</td><td>${esc(r.name)}</td><td>${r.t.n}</td><td>${r.t.w}</td><td>${r.t.l}</td><td>${r.t.n ? Math.round(r.t.w / r.t.n * 100) + "%" : "-"}</td><td><b>${money && view === "f" ? (r.t.s > 0 ? "+" : "") + (r.t.s * 100).toLocaleString() + "원" : r.t.p.toLocaleString()}</b></td></tr>`).join("")}</table>`
+          ${rows.map((r, i) => {
+            const pct = r.t.n ? Math.round(r.t.w / r.t.n * 100) : 0;
+            const cls = [my && r.pid === my.pid ? "me" : "", i === 0 ? "top1" : ""].filter(Boolean).join(" ");
+            return `<tr class="${cls}"><td>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</td><td>${esc(r.name)}</td><td>${r.t.n}</td><td>${r.t.w}</td><td>${r.t.l}</td><td><span class="rk-wbar"><i><b style="width:${pct}%"></b></i>${r.t.n ? pct + "%" : "-"}</span></td><td><b>${money && view === "f" ? (r.t.s > 0 ? "+" : "") + (r.t.s * 100).toLocaleString() + "원" : r.t.p.toLocaleString()}</b></td></tr>`;
+          }).join("")}</table>`
         : `<p class="rk-soft">아직 기록이 없어요. 한 판 하면 여기에 올라와요.</p>`}
         <p class="rk-soft">${money && view === "f" ? "친구 판은 딴 돈 합으로 줄 세워요" : "승점 = 이긴 사람 수 (셋이서 1등이면 2점)"} · 🤖 AI 판에는 랭킹 전 기기에 있던 혼자 하기 기록도 들어 있어요</p>
         ${vs.length ? `<div class="rk-sub">⚔️ 내 상대 전적 (친구 판)</div><table class="rk-t"><tr><th></th><th>상대</th><th>판</th><th>승</th><th>패</th><th>비김</th><th></th></tr>

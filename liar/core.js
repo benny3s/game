@@ -594,6 +594,58 @@
     };
   }
 
+  // AI 토론 대사 (비밀 단어/라이어 정체를 절대 누설하지 않음)
+  function pickAiChat(st, event, extra = {}) {
+    if (!st || !Array.isArray(st.players)) return null;
+    const ais = st.players.filter(p => p.kind === "ai" && p.idx !== extra.excludeIdx);
+    if (!ais.length) return null;
+    const rng = makeRng(`${st.seed}|chat|${event}|${st.clues.length}|${extra.seq || 0}`);
+    const speaker = ais[Math.floor(rng() * ais.length)];
+    const topic = findTopic(st.topicId) || TOPICS[0];
+    const vagueSet = new Set(topic.liarHints);
+
+    if (event === "clue") {
+      const last = st.clues[st.clues.length - 1];
+      if (!last) return null;
+      const author = st.players[last.playerIdx];
+      const isVague = vagueSet.has(last.text) || last.text.length <= 7;
+      const vagueLines = [
+        `${author.name}님 힌트가 좀 넓은 것 같은데요? 🤔`,
+        `음… ${author.name}님 조금 애매하게 말하신 느낌!`,
+        `그건 다른 단어에도 다 해당되는 말 아니에요?`,
+      ];
+      const solidLines = [
+        `오, ${author.name}님 힌트 딱 감이 오네요 👍`,
+        `아~ 그 특징 저도 떠올렸어요!`,
+        `${author.name}님은 확실히 알고 말하시는 듯해요.`,
+      ];
+      const pool = isVague ? vagueLines : solidLines;
+      return { playerIdx: speaker.idx, name: speaker.name, text: pool[Math.floor(rng() * pool.length)] };
+    }
+
+    if (event === "vote") {
+      const targetIdx = pickAiVote(st, speaker.idx);
+      const target = st.players[targetIdx];
+      const lines = [
+        `저는 ${target.name}님 힌트가 제일 수상해 보여요.`,
+        `${target.name}님 쪽에 한 표 던져 볼게요!`,
+        `다시 읽어 보니 ${target.name}님이 살짝 어긋난 느낌이에요.`,
+      ];
+      return { playerIdx: speaker.idx, name: speaker.name, text: lines[Math.floor(rng() * lines.length)] };
+    }
+
+    if (event === "reply") {
+      const msg = String(extra.text || "");
+      const lines = /수상|의심|라이어|거짓/.test(msg)
+        ? ["저 아니에요! 제 힌트 다시 읽어 보세요 😅", "저도 방금 그분 조금 걸렸어요!", "어디서 어긋났는지 같이 비교해 봐요."]
+        : /시민|확실|진짜/.test(msg)
+          ? ["다들 그렇게 말하던데요? 👀", "오 자신 있으시네요! 투표 때 지켜볼게요.", "저도 이번 판은 감이 꽤 좋아요."]
+          : ["맞아요, 힌트 표현이 핵심인 것 같아요.", "조금만 더 생각해 보고 투표할게요!", "은근히 헷갈리네요 ㅎㅎ"];
+      return { playerIdx: speaker.idx, name: speaker.name, text: lines[Math.floor(rng() * lines.length)] };
+    }
+    return null;
+  }
+
   const BennyLiar = {
     TOPICS,
     findTopic,
@@ -607,6 +659,7 @@
     pickAiClue,
     pickAiVote,
     pickAiGuess,
+    pickAiChat,
     quickHintsForView,
     coachAdvice,
   };
