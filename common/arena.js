@@ -516,6 +516,11 @@ const Arena = (() => {
   }
 
   // ── 방 목록: 색인 + 방마다 방장 확인 → 방장이 없으면 '빈 방' (누구나 지울 수 있음)
+  const ONLINE_GAMES = [
+    "liar", "kua", "gostop", "seotda", "poker", "onecard", "cube",
+    "catch", "draw", "genius", "survival", "brain", "baduk", "omok",
+    "chess", "janggi", "yut", "billiards", "volley", "land", "nyang", "snake",
+  ];
   async function listRooms(game) {
     await init();
     const base = db().ref(ROOT + game);
@@ -523,9 +528,17 @@ const Arena = (() => {
     const rows = await Promise.all(Object.keys(idx).slice(0, 40).map(async code => {
       const [m, p] = await Promise.all([base.child(`rooms/${code}/meta`).get(), base.child(`rooms/${code}/players`).get()]);
       const meta = m.val(), players = p.val() || {};
-      return { code, ...idx[code], n: seatedCount(players), w: watchCount(players), max: (meta && meta.max) || idx[code].max || 2, ph: (meta && meta.phase) || idx[code].ph, ti: (meta && meta.title) || idx[code].ti || "", lk: (meta ? meta.lock : idx[code].lk) ? 1 : 0, empty: !meta || !players[meta.host] };
+      return { game, code, ...idx[code], n: seatedCount(players), w: watchCount(players), max: (meta && meta.max) || idx[code].max || 2, ph: (meta && meta.phase) || idx[code].ph, ti: (meta && meta.title) || idx[code].ti || "", lk: (meta ? meta.lock : idx[code].lk) ? 1 : 0, empty: !meta || !players[meta.host] };
     }));
     return rows.sort((a, b) => (a.empty - b.empty) || ((b.t || 0) - (a.t || 0)));
+  }
+  async function listAllRooms(gameIds) {
+    const ids = Array.isArray(gameIds) && gameIds.length ? gameIds : ONLINE_GAMES;
+    await init();
+    const groups = await Promise.all(ids.map(g => listRooms(g).catch(() => [])));
+    const all = [];
+    for (const rows of groups) for (const r of rows) if (r && !r.empty) all.push(r);
+    return all.sort((a, b) => (b.t || 0) - (a.t || 0));
   }
   async function deleteRoom(game, code) {
     await init();
@@ -598,7 +611,15 @@ const Arena = (() => {
     api.listRooms = async game => {
       const [rows, got] = await Promise.all([list0(game), ask({ k: "accl?", game }, 350, false)]);
       const m = {}; for (const d of got) for (const x of d.rows || []) m[x.code] = x;
-      return (rows || []).map(r => m[r.code] ? { ...r, ti: m[r.code].ti || "", lk: m[r.code].lk } : r);
+      return (rows || []).map(r => Object.assign({ game }, r, m[r.code] ? { ti: m[r.code].ti || "", lk: m[r.code].lk } : {}));
+    };
+    api.ONLINE_GAMES = ONLINE_GAMES;
+    api.listAllRooms = async gameIds => {
+      const ids = Array.isArray(gameIds) && gameIds.length ? gameIds : ONLINE_GAMES;
+      const groups = await Promise.all(ids.map(g => api.listRooms(g).catch(() => [])));
+      const all = [];
+      for (const rows of groups) for (const r of rows) if (r && !r.empty) all.push(r);
+      return all.sort((a, b) => (b.t || 0) - (a.t || 0));
     };
     return Object.assign(api, ACCESS_API);
   }
@@ -653,7 +674,7 @@ const Arena = (() => {
     });
   }
   return {
-    init, host, join, listRooms, deleteRoom, inviteUrl, roomFromUrl, watchFromUrl, cleanCode, now, GUEST, ROOT, mock: false,
+    init, host, join, listRooms, listAllRooms, ONLINE_GAMES, deleteRoom, inviteUrl, roomFromUrl, watchFromUrl, cleanCode, now, GUEST, ROOT, mock: false,
     db: () => app && app.database(), get uid() { return user && user.uid; }, get ready() { return !!app; },
     get canHost() { return hostFlag; }, get isAdmin() { return adminFlag; },
     getIce: () => ICE, ensureIce: async () => { await loadIce(); return ICE; },

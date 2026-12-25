@@ -1,11 +1,11 @@
-/* 베니 라이어 v2 — RoomUI 2단 통합 대기실 + 3종 테마 + 실시간 토론 대화창 + 1분 규칙 브리핑 + 풍부한 전적/랭킹 */
+/* 베니 라이어 v3 — 통합 열린 방 목록 + 방 제목·비밀번호 + 단일 선명 다크 라운지 + Lo-Fi BGM + 실시간 토론 */
 (() => {
   "use strict";
   const L = window.BennyLiar;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sfx = name => { try { if (window.Cozy && Cozy.sfx) Cozy.sfx.play(name); } catch (e) {} };
 
-  const THEME_KEY = "liar.theme.v1";
   const STATS_KEY = "liar.stats.v1";
 
   let mode = "idle"; // idle | local | online
@@ -24,28 +24,22 @@
   let chatSeq = 0;
   let chatUnread = 0;
   let chatOffFn = null;
+  let msgOffFn = null;
+  let playersOffFn = null;
 
   const stopAiTimer = () => { if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; } };
+  const cleanupNetListeners = () => {
+    if (chatOffFn) { chatOffFn(); chatOffFn = null; }
+    if (msgOffFn) { msgOffFn(); msgOffFn = null; }
+    if (playersOffFn) { playersOffFn(); playersOffFn = null; }
+  };
 
-  // ── 1. 3종 디자인 테마 스위처 (🌙 선명 다크 / ☀️ 밝은 보드 / 🌿 보드카페)
-  function applyTheme(t) {
-    const theme = (t === "paper" || t === "felt") ? t : "dark";
-    document.documentElement.dataset.theme = theme;
-    const cs = document.querySelector('meta[name="color-scheme"]');
-    if (cs) cs.content = theme === "paper" ? "light" : "dark";
-    const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.content = theme === "paper" ? "#f4efe6" : theme === "felt" ? "#0a201c" : "#0b1220";
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
-    document.querySelectorAll("#themeBar [data-theme]").forEach(b => {
-      b.setAttribute("aria-pressed", String(b.dataset.theme === theme));
-    });
+  // ── 1. 공용 Lo-Fi 라운지 / 미스터리 BGM 연결 (로비·인게임 토글 동기화)
+  if (window.BennyBgm) {
+    BennyBgm.bindButton($("bgmBtn"));
+    BennyBgm.bindButton($("inBgmBtn"));
+    BennyBgm.start("lounge");
   }
-  const initTheme = (() => { try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; } })();
-  applyTheme(initTheme);
-  $("themeBar").addEventListener("click", e => {
-    const b = e.target.closest("[data-theme]");
-    if (b) applyTheme(b.dataset.theme);
-  });
 
   // ── 2. 로컬 전적 저장소 (오프라인·온라인 통합 풍부한 통계)
   function loadStats() {
@@ -133,8 +127,15 @@
     }
   }
 
+  let chatComposing = false;
+  $("chatInput").addEventListener("compositionstart", () => { chatComposing = true; });
+  $("chatInput").addEventListener("compositionend", () => { chatComposing = false; });
+  $("chatInput").addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.isComposing || e.keyCode === 229 || chatComposing)) e.preventDefault();
+  });
   $("chatForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (chatComposing) return;
     const inp = $("chatInput");
     sendDiscussion(inp.value);
     inp.value = "";
@@ -161,6 +162,8 @@
     if (!on) {
       $("chatPanel").classList.remove("open");
       document.body.classList.remove("is-tv");
+      if (window.BennyBgm) BennyBgm.setMood("lounge");
+      if (roomCtl && roomCtl.refreshRooms) roomCtl.refreshRooms();
     }
   }
 
@@ -427,6 +430,7 @@
     scoreReported = true;
     const won = (view.winner === "citizens" && view.myIdx !== view.liarIdx)
       || (view.winner === "liar" && view.myIdx === view.liarIdx);
+    sfx(won ? "win" : "lose");
     recordLocalStats(view, won);
     if (window.GRank && GRank.result) {
       try {
@@ -517,6 +521,9 @@
   function renderPlay() {
     if (!view) return;
     const v = view;
+    if (window.BennyBgm) {
+      BennyBgm.setMood((v.phase === "vote" || v.phase === "guess") ? "tension" : "lounge");
+    }
     $("tvBanner").hidden = !isSpec;
     document.body.classList.toggle("is-tv", mode === "online" && isSpec);
     $("topicBadge").textContent = `${v.topicEmoji} 주제: ${v.topicName}`;
@@ -569,8 +576,8 @@
             <button type="button" class="btn primary big" id="readyBtn" ${meDone ? "disabled" : ""}>${meDone ? "다른 사람 확인 대기 중…" : "✅ 확인 완료 · 시작하기"}</button>
             ${playersGrid}
           </div>`;
-        body.querySelector("#secretBtn").onclick = () => { revealOpen = !revealOpen; renderPlay(); };
-        body.querySelector("#readyBtn").onclick = () => { revealOpen = false; sendAction({ t: "ready" }); };
+        body.querySelector("#secretBtn").onclick = () => { revealOpen = !revealOpen; sfx("flip"); renderPlay(); };
+        body.querySelector("#readyBtn").onclick = () => { revealOpen = false; sfx("pop"); sendAction({ t: "ready" }); };
       }
     } else if (v.phase === "clue") {
       const turnP = v.players[v.turnIdx];
@@ -596,6 +603,7 @@
           e.preventDefault();
           const txt = inp.value.trim();
           if (!txt) return;
+          sfx("pop");
           sendAction({ t: "clue", text: txt });
         };
       }
@@ -611,7 +619,7 @@
           </div>` : playersGrid}
         </div>`;
       body.querySelectorAll("[data-vote]").forEach(b => {
-        b.onclick = () => sendAction({ t: "vote", target: Number(b.dataset.vote) });
+        b.onclick = () => { sfx("place"); sendAction({ t: "vote", target: Number(b.dataset.vote) }); };
       });
     } else if (v.phase === "guess") {
       const accused = v.players[v.accusedIdx];
@@ -629,7 +637,7 @@
         </div>`;
       if (amLiar) {
         body.querySelectorAll("[data-guess]").forEach(b => {
-          b.onclick = () => sendAction({ t: "guess", word: b.dataset.guess });
+          b.onclick = () => { sfx("tap"); sendAction({ t: "guess", word: b.dataset.guess }); };
         });
       }
     } else {
@@ -684,7 +692,7 @@
 
   function startLocalMatch({ seats, meWatch, cfg }) {
     stopAiTimer();
-    if (chatOffFn) { chatOffFn(); chatOffFn = null; }
+    cleanupNetListeners();
     mode = "local";
     isHost = true;
     isSpec = !!meWatch;
@@ -734,7 +742,7 @@
       },
       onStart(ctx) {
         stopAiTimer();
-        if (chatOffFn) { chatOffFn(); chatOffFn = null; }
+        cleanupNetListeners();
         mode = "online";
         net = ctx.net;
         isHost = ctx.role === "host";
@@ -772,7 +780,7 @@
           });
           isSpec = !!(pl[net.uid] && pl[net.uid].watch);
           if (net.on) {
-            net.on("msg", (uid, m) => {
+            msgOffFn = net.on("msg", (uid, m) => {
               if (!m || !st) return;
               if (m.t === "hello") {
                 const seat = st.players.findIndex(p => p.id === uid);
@@ -782,13 +790,28 @@
               const actorIdx = st.players.findIndex(p => p.id === uid);
               if (actorIdx >= 0) handleAction(m, actorIdx);
             });
+            playersOffFn = net.on("players", curPl => {
+              if (!st || st.phase === "result") return;
+              const map = curPl || {};
+              let changed = false;
+              for (const p of st.players) {
+                if (p.kind === "human" && p.id && !p.id.startsWith("ai:") && !map[p.id]) {
+                  p.kind = "ai";
+                  p.tier = "normal";
+                  if (st.phase === "reveal" && !st.ready[p.idx]) L.markReady(st, p.idx);
+                  pushChat("", `🤖 ${p.name} 님이 자리를 비워 AI가 대신 이어갑니다.`, "sys");
+                  changed = true;
+                }
+              }
+              if (changed) commitHostState();
+            });
           }
           publishOnline();
         } else {
           const pl = net.players || {};
           isSpec = !!(pl[net.uid] && pl[net.uid].watch);
           if (net.on) {
-            net.on("msg", m => {
+            msgOffFn = net.on("msg", m => {
               if (!m || m.t !== "lv" || !m.v) return;
               view = m.v;
               isSpec = view.myIdx < 0;
@@ -801,14 +824,14 @@
       },
       onLobby() {
         stopAiTimer();
-        if (chatOffFn) { chatOffFn(); chatOffFn = null; }
+        cleanupNetListeners();
         st = null;
         view = null;
         showPlay(false);
       },
       onLeave() {
         stopAiTimer();
-        if (chatOffFn) { chatOffFn(); chatOffFn = null; }
+        cleanupNetListeners();
         mode = "idle";
         net = null;
         st = null;
@@ -820,7 +843,7 @@
 
   function exitToMenu() {
     stopAiTimer();
-    if (chatOffFn) { chatOffFn(); chatOffFn = null; }
+    cleanupNetListeners();
     if (mode === "online" && window.ArenaUI) {
       if (isHost && ArenaUI.toLobby) { ArenaUI.toLobby(); return; }
       if (ArenaUI.leave) ArenaUI.leave();
@@ -847,14 +870,17 @@
     describe: ({ count, meWatch, cfg }) =>
       `${count}명 · ${cfg.mode === "fool" ? "바보 모드" : "정통"} · ${cfg.rounds || 1}바퀴${meWatch ? " · 📺 중계" : ""}`,
     onLocalStart: startLocalMatch,
-    onOnlineHost: ({ cfg, watch }) => {
+    onOnlineHost: ({ cfg, watch, title, pw }) => {
       lastCfg = Object.assign({}, lastCfg, cfg || {});
-      if (window.ArenaUI && ArenaUI.hostNow) ArenaUI.hostNow(makeArenaOpt(), { cfg: lastCfg, watch });
+      if (window.ArenaUI && ArenaUI.hostNow) ArenaUI.hostNow(makeArenaOpt(), { cfg: lastCfg, watch, title, pw });
       else if (window.ArenaUI) ArenaUI.open(makeArenaOpt());
     },
-    onOnlineJoin: ({ cfg }) => {
-      lastCfg = Object.assign({}, lastCfg, cfg || {});
-      if (window.ArenaUI) ArenaUI.open(makeArenaOpt());
+    onJoinRoom: ({ game, code, watch }) => {
+      if (game === "liar" && window.ArenaUI && ArenaUI.joinNow) {
+        ArenaUI.joinNow(makeArenaOpt(), code, { watch });
+      } else {
+        location.href = RoomUI._core.roomNavUrl(game, code, watch, "../");
+      }
     },
     footerButtons: [
       { id: "rulesBtn", label: "❓ 하는 법", onClick: showRules },

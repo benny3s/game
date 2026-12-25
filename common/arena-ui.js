@@ -1477,9 +1477,15 @@
     tryHost();
   }
 
+  async function joinNow(o, code, joinOpt = {}) {
+    if (!(await prepare(o))) return;
+    doJoin(code, joinOpt.pw, !!joinOpt.watch);
+  }
+
   window.ArenaUI = { get logSid() { return logSid; },
     open,
     hostNow,
+    joinNow,
     toLobby() { if (net && net.isHost) { playing = false; net.setPhase("lobby"); opt.onLobby && opt.onLobby(ctx()); lobby(); } },
     leave() { if (net) end(""); },
     get net() { return net; }, get playing() { return playing; }, get me() { return me; },

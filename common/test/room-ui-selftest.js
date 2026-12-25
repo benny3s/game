@@ -61,4 +61,20 @@ ok('allowWatch false blocks watch toggle', () => {
   assert.strictEqual(s.meWatch, false);
 });
 
+ok('validateRoomAccess accepts empty or 4-8 alnum pw and rejects invalid', () => {
+  const r1 = C.validateRoomAccess('  베니 거실 파티  ', '');
+  assert.strictEqual(r1.ok, true);
+  assert.strictEqual(r1.title, '베니 거실 파티');
+  assert.strictEqual(r1.pw, '');
+  const r2 = C.validateRoomAccess('비밀방', 'ab12');
+  assert.strictEqual(r2.ok, true);
+  assert.strictEqual(r2.pw, 'AB12');
+  const r3 = C.validateRoomAccess('짧은비번', '123');
+  assert.strictEqual(r3.ok, false);
+  const r4 = C.validateRoomAccess('한글비번', '비밀번호');
+  assert.strictEqual(r4.ok, false);
+  assert.match(C.gameLabel('liar'), /베니 라이어/);
+  assert.match(C.roomNavUrl('kua', 'AB34', true), /kua\/\?room=AB34&watch=1/);
+});
+
 console.log(`\nroom-ui selftest: ${pass}/${pass} passed`);
