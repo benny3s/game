@@ -340,21 +340,28 @@
   };
   $("inRulesBtn").onclick = showRules;
 
+  function modeKo(m) {
+    if (m === "spyfall") return "🧳 스파이폴";
+    if (m === "fool") return "🤪 바보 모드";
+    return "🕵️ 정통 라이어";
+  }
+
   function buildOptionUI(el, cfg, setCfg) {
     el.innerHTML = `
       <div class="lr-opt-row">
+        <span>규칙 모드</span>
+        <div class="seg" id="lrModeSeg">
+          <button type="button" class="btn" data-v="normal" aria-pressed="${cfg.mode !== "fool" && cfg.mode !== "spyfall"}">🕵️ 정통</button>
+          <button type="button" class="btn" data-v="fool" aria-pressed="${cfg.mode === "fool"}">🤪 바보</button>
+          <button type="button" class="btn" data-v="spyfall" aria-pressed="${cfg.mode === "spyfall"}">🧳 스파이폴</button>
+        </div>
+      </div>
+      <div class="lr-opt-row" id="lrTopicRow" ${cfg.mode === "spyfall" ? "hidden" : ""}>
         <span>주제</span>
         <select id="lrTopicSel">
           <option value="random">🎲 무작위 주제</option>
           ${L.TOPICS.map(t => `<option value="${t.id}">${t.emoji} ${t.name}</option>`).join("")}
         </select>
-      </div>
-      <div class="lr-opt-row">
-        <span>규칙 모드</span>
-        <div class="seg" id="lrModeSeg">
-          <button type="button" class="btn" data-v="normal" aria-pressed="${cfg.mode !== "fool"}">🕵️ 정통 라이어</button>
-          <button type="button" class="btn" data-v="fool" aria-pressed="${cfg.mode === "fool"}">🤪 바보 모드</button>
-        </div>
       </div>
       <div class="lr-opt-row">
         <span>설명 바퀴</span>
@@ -365,11 +372,13 @@
       </div>
     `;
     const sel = el.querySelector("#lrTopicSel");
+    const topicRow = el.querySelector("#lrTopicRow");
     sel.value = cfg.topicId || "random";
     sel.onchange = () => setCfg({ topicId: sel.value });
     el.querySelector("#lrModeSeg").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       el.querySelectorAll("#lrModeSeg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      if (topicRow) topicRow.hidden = b.dataset.v === "spyfall";
       setCfg({ mode: b.dataset.v });
     };
     el.querySelector("#lrRoundSeg").onclick = e => {
@@ -559,11 +568,16 @@
           </div>`;
       } else {
         const liarUi = v.myRole === "liar";
+        const isSpy = v.mode === "spyfall";
         const big = revealOpen
-          ? (liarUi ? "🕵️ 당신은 라이어!" : esc(v.myWord))
+          ? (liarUi
+              ? (isSpy ? "🕵️ 당신은 스파이!" : "🕵️ 당신은 라이어!")
+              : (isSpy ? `📍 ${esc(v.myWord)}<br><small style="font-size:.6em;color:#7dd3fc">🪪 직업: ${esc(v.myJob || "시민")}</small>` : esc(v.myWord)))
           : "👆 눌러서 확인";
         const sub = revealOpen
-          ? (liarUi ? `주제 '${v.topicName}'만 참고해 자연스럽게 힌트를 내세요!` : "다시 누르면 가려져요. 옆 사람에게 보이지 않게 조심!")
+          ? (liarUi
+              ? (isSpy ? "장소를 모릅니다! 다른 사람들의 힌트를 듣고 장소를 눈치채세요!" : `주제 '${v.topicName}'만 참고해 자연스럽게 힌트를 내세요!`)
+              : (isSpy ? "내 직업 시점에서 이 장소를 은근히 묘사하세요. 스파이가 장소를 눈치채지 못하게!" : "다시 누르면 가려져요. 옆 사람에게 보이지 않게 조심!"))
           : "확인한 뒤 아래 '확인 완료'를 눌러 주세요";
         const meDone = v.players[v.myIdx] && v.players[v.myIdx].ready;
         body.innerHTML = `
@@ -652,10 +666,13 @@
             <p>라이어: <b style="font-size:1rem;color:#ef4444">${esc(liarP ? liarP.name : "?")}</b>${v.foolWord ? ` · 바보 단어: ${esc(v.foolWord)}` : ""}</p>
           </div>
           <div style="display:grid;gap:6px">
-            ${v.players.map((p, i) => `<div class="lr-score-row ${i === v.liarIdx ? "liar" : ""}">
-              <span>${i === v.liarIdx ? "🕵️" : "🙂"} ${esc(p.name)}</span>
+            ${v.players.map((p, i) => {
+              const jobTag = v.mode === "spyfall" ? (i === v.liarIdx ? " · 스파이" : (v.jobs && v.jobs[i] ? ` · 🪪 ${v.jobs[i]}` : "")) : "";
+              return `<div class="lr-score-row ${i === v.liarIdx ? "liar" : ""}">
+              <span>${i === v.liarIdx ? "🕵️" : "🙂"} ${esc(p.name)}${esc(jobTag)}</span>
               <b>+${v.roundScores ? v.roundScores[i] : 0}점 (누적 ${p.score}점)</b>
-            </div>`).join("")}
+            </div>`;
+            }).join("")}
           </div>
           ${cluesList}
           ${canReplay ? `<div class="row" style="gap:8px">
@@ -714,7 +731,7 @@
       seed: Date.now() ^ Math.floor(Math.random() * 1e9),
     });
     clearChat(isSpec ? "AI 구경 토론" : "AI 실시간 토론");
-    pushChat("", `🕵️ 새 판 시작! 주제: ${st.topicName} (${st.mode === "fool" ? "바보 모드" : "정통 라이어"})`, "sys");
+    pushChat("", `🕵️ 새 판 시작! 주제: ${st.topicName} (${modeKo(st.mode)})`, "sys");
     showPlay(true);
     refreshLocal();
   }
@@ -727,10 +744,10 @@
       max: 8,
       settings: {
         defaults: Object.assign({ topicId: "random", mode: "normal", rounds: 1, fillAi: true }, lastCfg),
-        label: c => `${c.mode === "fool" ? "바보 모드" : "정통"} · ${c.rounds || 1}바퀴`,
+        label: c => `${modeKo(c.mode)} · ${c.rounds || 1}바퀴`,
         render(el, c, canEdit, update) {
           if (!canEdit) {
-            el.innerHTML = `<p class="arn-soft">${c.mode === "fool" ? "🤪 바보 모드" : "🕵️ 정통 라이어"} · ${c.rounds || 1}바퀴 · 부족한 자리는 AI 자동 충원</p>`;
+            el.innerHTML = `<p class="arn-soft">${modeKo(c.mode)} · ${c.rounds || 1}바퀴 · 부족한 자리는 AI 자동 충원</p>`;
             return;
           }
           buildOptionUI(el, c, patch => update(patch));
@@ -868,7 +885,7 @@
     defaultCfg: lastCfg,
     renderOptions: buildOptionUI,
     describe: ({ count, meWatch, cfg }) =>
-      `${count}명 · ${cfg.mode === "fool" ? "바보 모드" : "정통"} · ${cfg.rounds || 1}바퀴${meWatch ? " · 📺 중계" : ""}`,
+      `${count}명 · ${modeKo(cfg.mode)} · ${cfg.rounds || 1}바퀴${meWatch ? " · 📺 중계" : ""}`,
     onLocalStart: startLocalMatch,
     onOnlineHost: ({ cfg, watch, title, pw }) => {
       lastCfg = Object.assign({}, lastCfg, cfg || {});

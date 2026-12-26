@@ -192,6 +192,34 @@
     }
   }
 
+  // 스파이폴 모드 전용: 16개 장소 × 7개 고유 직업 + 장소별 힌트
+  const SPYFALL_SPY_HINTS = [
+    "오늘따라 유난히 바쁜 분위기네요",
+    "생각보다 여기 자주 오게 되는 편이에요",
+    "주변 사람들 복장이 제각각인 것 같아요",
+    "여기서 일하거나 머무르면 시간 금방 가요",
+    "규칙을 잘 지켜야 편하게 지낼 수 있어요",
+    "가끔 예상 못 한 일이 벌어지기도 해요",
+  ];
+  const SPYFALL_LOCATIONS = [
+    { name: "국제공항", jobs: ["파일럿", "승무원", "보안검색요원", "면세점 직원", "출국 승객", "관제사", "수하물 담당"], hints: ["여권과 탑승권을 꼭 확인해요", "안내 방송이 수시로 나와요", "설레는 표정으로 줄을 서 있어요", "전광판 시간이 아주 중요해요"] },
+    { name: "종합병원", jobs: ["외과의사", "간호사", "환자", "약사", "응급구조사", "접수 직원", "면회객"], hints: ["조용하고 청결을 유지해야 해요", "대기 번호가 전광판에 떠요", "하얀 가운이나 유니폼이 많아요", "특유의 소독 냄새가 나요"] },
+    { name: "고등학교", jobs: ["담임선생님", "학생회장", "급식 영양사", "보건선생님", "전학생", "교장선생님", "체육선생님"], hints: ["종소리에 맞춰 움직여요", "점심시간이 제일 활기차요", "시험 기간엔 분위기가 팽팽해요", "복도에 게시판이 쭉 붙어 있어요"] },
+    { name: "영화관", jobs: ["영사기사", "매표소 직원", "관객", "청소 스태프", "매점 직원", "영화 평론가", "지배인"], hints: ["시작하면 불이 꺼져요", "고소한 버터 냄새가 퍼져요", "휴대폰을 무음으로 바꿔야 해요", "좌석 번호를 보고 찾아 앉아요"] },
+    { name: "놀이공원", jobs: ["어트랙션 직원", "퍼레이드 배우", "방문객", "안전요원", "기념품점 점원", "사진기사", "매표원"], hints: ["신나는 음악과 환호성이 들려요", "주말엔 줄이 엄청 길어요", "머리띠를 쓴 사람들이 많아요", "밤이 되면 조명이 화려해져요"] },
+    { name: "크루즈 여객선", jobs: ["선장", "항해사", "뷔페 셰프", "승객", "선상 가수", "기관사", "객실 매니저"], hints: ["사방이 탁 트인 수평선이에요", "며칠 동안 여기서 먹고 자요", "갑판 위로 나가면 바람이 세요", "구명조끼 위치를 미리 확인해요"] },
+    { name: "우주정거장", jobs: ["사령관", "우주비행사", "과학 연구원", "엔지니어", "통신 담당", "우주 관광객", "의료 담당"], hints: ["물건이 둥둥 떠다녀요", "창밖으로 지구가 보여요", "식사가 특수 포장돼 있어요", "산소와 기압 체크가 필수예요"] },
+    { name: "해적선", jobs: ["해적 선장", "항해사", "대포수", "감시병", "요리사", "포로", "보물 관리인"], hints: ["깃발이 바람에 펄럭여요", "지도와 나침반을 자주 봐요", "나무 바닥이 삐걱거려요", "보물 이야기가 끊이지 않아요"] },
+    { name: "고급 레스토랑", jobs: ["총괄 셰프", "소믈리에", "웨이터", "VIP 손님", "음식 평론가", "파티시에", "지배인"], hints: ["예약 없이는 들어오기 힘들어요", "은은한 조명과 클래식 음악", "코스가 차례로 나와요", "테이블 매너에 신경 써요"] },
+    { name: "시중 은행", jobs: ["지점장", "창구 직원", "청원경찰", "VIP 고객", "대출 심사역", "현금수송원", "신입 행원"], hints: ["번호표를 뽑고 기다려요", "보안 카메라가 곳곳에 있어요", "신분증을 꼭 챙겨야 해요", "오후 4시 전에 와야 해요"] },
+    { name: "방송국", jobs: ["메인 PD", "아나운서", "카메라 감독", "출연 연예인", "방송 작가", "음향 감독", "메이크업 아티스트"], hints: ["빨간 'ON AIR' 불이 켜져요", "조명과 장비가 가득해요", "큐 사인에 맞춰 진행해요", "대본 수정이 수시로 일어나요"] },
+    { name: "경찰서", jobs: ["강력계 형사", "서장", "과학수사대", "신고자", "순찰 경찰", "교통 경찰", "변호사"], hints: ["긴급 출동 대기가 잦아요", "사건 기록과 증거를 다뤄요", "24시간 불이 꺼지지 않아요", "무전기 소리가 종종 들려요"] },
+    { name: "특급 호텔", jobs: ["총지배인", "벨보이", "프런트 직원", "투숙객", "하우스키퍼", "컨시어지", "조식 셰프"], hints: ["카드키로 엘리베이터를 타요", "체크인과 체크아웃 시간이 있어요", "로비에서 은은한 향기가 나요", "아침 식사가 인기예요"] },
+    { name: "겨울 스키장", jobs: ["스키 강사", "패트롤 구조대", "리프트 요원", "보더", "장비 렌탈 직원", "초보 스키어", "매점 직원"], hints: ["고글과 장갑이 필수예요", "높은 곳으로 줄 서서 올라가요", "넘어져도 하얗게 푹신해요", "뜨끈한 어묵이 최고예요"] },
+    { name: "여름 해수욕장", jobs: ["인명구조원", "서핑 강사", "피서객", "튜브 대여원", "비치발리볼 선수", "푸드트럭 사장", "사진작가"], hints: ["선크림을 수시로 덧발라요", "파도 소리가 계속 들려요", "발바닥에 모래가 묻어요", "파라솔이 줄지어 서 있어요"] },
+    { name: "대형 백화점", jobs: ["매장 매니저", "VIP 고객", "보안요원", "안내 데스크", "식품관 직원", "주차 안내원", "쇼퍼"], hints: ["층마다 분위기가 확 달라요", "세일 기간엔 발 디딜 틈 없어요", "지하에서 맛있는 냄새가 나요", "에스컬레이터로 오르내려요"] },
+  ];
+
   function hash32(seed) {
     let h = 2166136261 >>> 0;
     const s = String(seed ?? "liar");
@@ -243,18 +271,71 @@
     }));
     if (players.length < 3) throw new Error("베니 라이어는 최소 3명이 필요해요");
 
-    const mode = cfg.mode === "fool" ? "fool" : "normal";
+    const mode = cfg.mode === "fool" ? "fool" : cfg.mode === "spyfall" ? "spyfall" : "normal";
     const rounds = cfg.rounds === 2 ? 2 : 1;
+    const liarIdx = Math.floor(rng() * players.length);
+    const firstTurn = Math.floor(rng() * players.length);
+    const ready = players.map(p => p.kind === "ai");
+
+    if (mode === "spyfall") {
+      const loc = SPYFALL_LOCATIONS[Math.floor(rng() * SPYFALL_LOCATIONS.length)];
+      const jobPool = loc.jobs.slice();
+      for (let i = jobPool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [jobPool[i], jobPool[j]] = [jobPool[j], jobPool[i]];
+      }
+      const jobs = {};
+      let ji = 0;
+      for (let i = 0; i < players.length; i++) {
+        jobs[i] = i === liarIdx ? null : jobPool[ji++ % jobPool.length];
+      }
+      const otherLocs = SPYFALL_LOCATIONS.map(l => l.name).filter(n => n !== loc.name);
+      for (let i = otherLocs.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [otherLocs[i], otherLocs[j]] = [otherLocs[j], otherLocs[i]];
+      }
+      const choices = [loc.name, ...otherLocs.slice(0, 11)];
+      for (let i = choices.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [choices[i], choices[j]] = [choices[j], choices[i]];
+      }
+      return {
+        seed: cfg.seed != null ? cfg.seed : 1,
+        mode,
+        rounds,
+        topicId: "spyfall",
+        topicName: "스파이폴 (장소+직업)",
+        topicEmoji: "🧳",
+        secretWord: loc.name,
+        secretHints: loc.hints.slice(),
+        foolWord: null,
+        foolHints: [],
+        jobs,
+        liarIdx,
+        guessChoices: choices,
+        players,
+        phase: ready.every(Boolean) ? "clue" : "reveal",
+        ready,
+        roundNum: 1,
+        turnOffset: 0,
+        firstTurn,
+        clues: [],
+        votes: {},
+        accusedIdx: null,
+        voteTally: {},
+        liarGuess: null,
+        winner: null,
+        winReason: "",
+        roundScores: players.map(() => 0),
+      };
+    }
+
     const topic = findTopic(cfg.topicId) || TOPICS[Math.floor(rng() * TOPICS.length)];
     const wIdx = Math.floor(rng() * topic.words.length);
     const wordObj = topic.words[wIdx];
     let fIdx = Math.floor(rng() * (topic.words.length - 1));
     if (fIdx >= wIdx) fIdx++;
     const foolObj = topic.words[fIdx];
-    const liarIdx = Math.floor(rng() * players.length);
-    const firstTurn = Math.floor(rng() * players.length);
-
-    const ready = players.map(p => p.kind === "ai");
 
     return {
       seed: cfg.seed != null ? cfg.seed : 1,
@@ -267,6 +348,7 @@
       secretHints: wordObj.h.slice(),
       foolWord: foolObj.w,
       foolHints: foolObj.h.slice(),
+      jobs: null,
       liarIdx,
       guessChoices: pickGuessChoices(topic, wordObj.w, rng),
       players,
@@ -401,6 +483,7 @@
 
     let myRole = "spectator";
     let myWord = null;
+    let myJob = null;
     if (isViewer) {
       if (st.mode === "fool") {
         myRole = "citizen"; // 바보 모드: 본인도 라이어인지 모름
@@ -408,6 +491,7 @@
       } else {
         myRole = isLiar ? "liar" : "citizen";
         myWord = isLiar ? null : st.secretWord;
+        if (st.mode === "spyfall" && !isLiar && st.jobs) myJob = st.jobs[viewerIdx] || null;
       }
     }
 
@@ -435,6 +519,7 @@
       myIdx: isViewer ? viewerIdx : -1,
       myRole,
       myWord,
+      myJob,
       myVote: isViewer && st.votes[viewerIdx] != null ? st.votes[viewerIdx] : null,
       accusedIdx: isResult || st.phase === "guess" ? st.accusedIdx : null,
       guessChoices: st.phase === "guess" || isResult ? st.guessChoices.slice() : [],
@@ -443,6 +528,7 @@
     if (isResult) {
       view.secretWord = st.secretWord;
       view.foolWord = st.mode === "fool" ? st.foolWord : null;
+      if (st.mode === "spyfall" && st.jobs) view.jobs = Object.assign({}, st.jobs);
       view.liarIdx = st.liarIdx;
       view.votes = Object.assign({}, st.votes);
       view.voteTally = Object.assign({}, st.voteTally);
@@ -455,17 +541,22 @@
   }
 
   // AI 행동: 해당 AI가 실제로 아는 정보만 사용
+  function vaguePoolFor(topicId) {
+    if (topicId === "spyfall") return SPYFALL_SPY_HINTS;
+    const topic = findTopic(topicId) || TOPICS[0];
+    return topic.liarHints;
+  }
+
   function pickAiClue(st, idx, seedExtra = 0) {
     const p = st.players[idx];
     const rng = makeRng(`${st.seed}|clue|${st.roundNum}|${idx}|${seedExtra}`);
-    const topic = findTopic(st.topicId) || TOPICS[0];
     const used = new Set(st.clues.map(c => c.text));
     const isLiar = idx === st.liarIdx;
 
-    if (isLiar && st.mode === "normal") {
-      // 정통 라이어: 주제 기반 두루뭉술 힌트
-      const pool = topic.liarHints.filter(h => !used.has(h));
-      const src = pool.length ? pool : topic.liarHints;
+    if (isLiar && (st.mode === "normal" || st.mode === "spyfall")) {
+      const vagueList = vaguePoolFor(st.topicId);
+      const pool = vagueList.filter(h => !used.has(h));
+      const src = pool.length ? pool : vagueList;
       return src[Math.floor(rng() * src.length)];
     }
 
@@ -473,7 +564,6 @@
     const pool = baseHints.filter(h => !used.has(h));
     const src = pool.length ? pool : baseHints;
     if (p.tier === "hard") {
-      // 고급 AI는 비교적 은유적인 뒤쪽 힌트 선호
       return src[src.length - 1 - Math.floor(rng() * Math.min(2, src.length))];
     }
     return src[Math.floor(rng() * src.length)];
@@ -482,8 +572,7 @@
   function pickAiVote(st, idx) {
     const rng = makeRng(`${st.seed}|vote|${idx}`);
     const cands = st.players.map((_, i) => i).filter(i => i !== idx);
-    const topic = findTopic(st.topicId) || TOPICS[0];
-    const vagueSet = new Set(topic.liarHints);
+    const vagueSet = new Set(vaguePoolFor(st.topicId));
 
     // 두루뭉술한(라이어 풀과 일치하는) 힌트를 낸 사람 가중 의심
     const scores = cands.map(ci => {
@@ -515,8 +604,13 @@
 
   // 플레이어가 쓸 수 있는 빠른 추천 힌트 칩 (자기에게 보이는 정보만!)
   function quickHintsForView(pub) {
-    const topic = findTopic(pub.topicId) || TOPICS[0];
     if (pub.myIdx < 0) return [];
+    if (pub.mode === "spyfall") {
+      if (pub.myRole === "liar") return SPYFALL_SPY_HINTS.slice(0, 4);
+      const loc = SPYFALL_LOCATIONS.find(l => l.name === pub.myWord);
+      return loc ? loc.hints.slice(0, 3).concat(SPYFALL_SPY_HINTS[0]) : SPYFALL_SPY_HINTS.slice(0, 3);
+    }
+    const topic = findTopic(pub.topicId) || TOPICS[0];
     if (pub.myRole === "liar") return topic.liarHints.slice(0, 4);
     const wObj = topic.words.find(x => x.w === pub.myWord);
     return wObj ? wObj.h.slice(0, 3).concat(topic.liarHints[0]) : topic.liarHints.slice(0, 3);
@@ -552,8 +646,7 @@
       };
     }
     if (pub.phase === "vote" || pub.phase === "guess") {
-      const topic = findTopic(pub.topicId) || TOPICS[0];
-      const vagueSet = new Set(topic.liarHints);
+      const vagueSet = new Set(vaguePoolFor(pub.topicId));
       const ranked = pub.players.map(p => {
         const cs = pub.clues.filter(c => c.playerIdx === p.idx);
         let score = 0;
@@ -601,8 +694,7 @@
     if (!ais.length) return null;
     const rng = makeRng(`${st.seed}|chat|${event}|${st.clues.length}|${extra.seq || 0}`);
     const speaker = ais[Math.floor(rng() * ais.length)];
-    const topic = findTopic(st.topicId) || TOPICS[0];
-    const vagueSet = new Set(topic.liarHints);
+    const vagueSet = new Set(vaguePoolFor(st.topicId));
 
     if (event === "clue") {
       const last = st.clues[st.clues.length - 1];
@@ -648,6 +740,8 @@
 
   const BennyLiar = {
     TOPICS,
+    SPYFALL_LOCATIONS,
+    SPYFALL_SPY_HINTS,
     findTopic,
     createGame,
     currentTurnIdx,

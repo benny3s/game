@@ -151,4 +151,48 @@ ok('pickAiChat generates safe Korean banter without leaking secretWord', () => {
   assert.ok(c3 && c3.text && !c3.text.includes(st.secretWord), 'reply chat leaked or empty');
 });
 
+ok('spyfall mode assigns 16 locations, unique jobs per citizen, and keeps TV zero-leak', () => {
+  assert.ok(L.SPYFALL_LOCATIONS.length >= 16);
+  const st = L.createGame({
+    players: [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }],
+    mode: 'spyfall',
+    rounds: 1,
+    seed: 2026,
+  });
+  assert.strictEqual(st.mode, 'spyfall');
+  const seenJobs = new Set();
+  for (let i = 0; i < 4; i++) {
+    const v = L.publicView(st, i);
+    if (i === st.liarIdx) {
+      assert.strictEqual(v.myRole, 'liar');
+      assert.strictEqual(v.myWord, null);
+      assert.strictEqual(v.myJob, null);
+    } else {
+      assert.strictEqual(v.myRole, 'citizen');
+      assert.strictEqual(v.myWord, st.secretWord);
+      assert.ok(v.myJob && !seenJobs.has(v.myJob), 'unique job per citizen');
+      seenJobs.add(v.myJob);
+    }
+  }
+  // TV broadcast (-1) must NOT leak location or jobs during reveal/clue/vote
+  const tv = L.publicView(st, -1);
+  assert.strictEqual(tv.myJob, null);
+  assert.strictEqual('jobs' in tv, false);
+  assert.ok(!JSON.stringify(tv).includes(st.secretWord), 'TV leaked spyfall location');
+  // Complete full spyfall game
+  for (let i = 0; i < 4; i++) L.markReady(st, i);
+  while (st.phase === 'clue') {
+    const ti = L.currentTurnIdx(st);
+    L.submitClue(st, ti, L.pickAiClue(st, ti));
+  }
+  for (let i = 0; i < 4; i++) L.submitVote(st, i, i === st.liarIdx ? (i + 1) % 4 : st.liarIdx);
+  assert.strictEqual(st.phase, 'guess');
+  L.submitLiarGuess(st, st.liarIdx, st.secretWord);
+  assert.strictEqual(st.phase, 'result');
+  assert.strictEqual(st.winner, 'liar');
+  const tvRes = L.publicView(st, -1);
+  assert.strictEqual(tvRes.secretWord, st.secretWord);
+  assert.ok(tvRes.jobs && Object.keys(tvRes.jobs).length === 4);
+});
+
 console.log(`\nliar selftest: ${pass}/${pass} passed`);
