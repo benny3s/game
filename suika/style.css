@@ -1,0 +1,198 @@
+/* 베니 냥합치기 — 눈 편안한 냥도쿠 크림 & 우드 웜 라이트 테마 */
+body.sk-light {
+  background: radial-gradient(circle at 30% 0%, #fffaf0 0%, #f8ebd5 60%, #efd9b8 100%);
+  color: #452710;
+  min-height: 100dvh;
+  margin: 0;
+}
+.sk-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 12px 24px;
+}
+.sk-bar {
+  background: rgba(255, 250, 240, 0.92);
+  border-bottom: 1px solid rgba(180, 123, 71, 0.25);
+  border-radius: 0 0 16px 16px;
+  margin-bottom: 12px;
+  color: #452710;
+}
+.sk-bar .lbl { color: #452710; font-weight: 900; }
+.sk-bar .t { color: #8c5a2b; font-weight: 700; }
+.sk-bar .iconbtn {
+  background: #fff;
+  color: #5c3718;
+  border: 1px solid rgba(180, 123, 71, 0.35);
+  text-decoration: none;
+}
+.sk-bar-acts { display: flex; align-items: center; gap: 6px; }
+
+.sk-main {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(240px, 1fr);
+  gap: 16px;
+  align-items: start;
+  justify-content: center;
+}
+.sk-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sk-hud {
+  width: 100%;
+  max-width: 400px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.85fr;
+  gap: 8px;
+}
+.sk-stat {
+  background: #fffdf8;
+  border: 2px solid #e6cfa8;
+  border-radius: 14px;
+  padding: 8px 10px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(120, 74, 30, 0.08);
+}
+.sk-stat span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #9a6738;
+}
+.sk-stat b {
+  font-size: 21px;
+  font-weight: 900;
+  color: #452710;
+}
+.sk-next-badge {
+  font-size: 23px;
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.sk-board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 10px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #c68d53, #9e6532);
+  box-shadow: 0 14px 32px rgba(92, 55, 24, 0.24), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+  box-sizing: border-box;
+}
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: #fff9ee;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.sk-overlay {
+  position: absolute;
+  inset: 10px;
+  border-radius: 14px;
+  background: rgba(69, 39, 16, 0.62);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.sk-overlay[hidden] { display: none; }
+.sk-over-card {
+  background: #fffdf8;
+  border: 2px solid #e6cfa8;
+  border-radius: 18px;
+  padding: 20px 18px;
+  text-align: center;
+  width: 100%;
+  max-width: 280px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+.sk-over-em { font-size: 36px; margin-bottom: 4px; }
+.sk-over-card h2 { margin: 0 0 8px; font-size: 19px; color: #452710; }
+.sk-over-score { margin: 0 0 4px; font-size: 16px; color: #7c4d24; }
+.sk-over-score b { font-size: 24px; color: #ea580c; }
+.sk-over-meta { margin: 0 0 14px; font-size: 13px; color: #9a6738; }
+.sk-over-btns { display: flex; gap: 8px; justify-content: center; }
+
+.sk-controls {
+  width: 100%;
+  max-width: 400px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.8fr;
+  gap: 7px;
+}
+.sk-pill-btn {
+  padding: 9px 8px;
+  border-radius: 12px;
+  border: 2px solid #dfc499;
+  background: #fffdf8;
+  color: #5c3718;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(120, 74, 30, 0.08);
+}
+.sk-pill-btn:hover { background: #fff5e1; border-color: #c68d53; }
+.sk-pill-btn[aria-pressed="true"] {
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #fff;
+}
+.sk-pill-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+.sk-right {
+  display: grid;
+  gap: 12px;
+}
+.sk-card {
+  background: #fffdf8;
+  border: 2px solid #e6cfa8;
+  border-radius: 16px;
+  padding: 13px 14px;
+  box-shadow: 0 6px 16px rgba(120, 74, 30, 0.08);
+}
+.sk-card h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #5c3718;
+}
+.sk-evo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sk-evo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 1.5px solid rgba(180, 123, 71, 0.25);
+  background: #fdf6e9;
+  color: #5c3718;
+}
+.sk-evo-chip.unlocked {
+  border-color: #f59e0b;
+  background: #fef3c7;
+}
+.sk-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #7c4d24;
+}
+
+@media (max-width: 780px) {
+  .sk-main { grid-template-columns: 1fr; }
+  .sk-right { max-width: 400px; margin: 0 auto; width: 100%; }
+}

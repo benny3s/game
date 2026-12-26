@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fdf6e9">
+<title>베니 냥합치기 — 2D 물리 고양이 진화 퍼즐</title>
+<link rel="stylesheet" href="../common/cozy.css?v=17">
+<script src="../common/fit.js?v=1"></script>
+<script src="../common/backnav.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="sk-light">
+<div class="sk-shell">
+  <header class="bar sk-bar">
+    <a class="iconbtn sk-back" href="../" aria-label="게임 목록">‹</a>
+    <div class="mid">
+      <span class="lbl">🐱 베니 냥합치기</span>
+      <span class="t" id="modeSub">자유 모드 · 11단계 진화</span>
+    </div>
+    <div class="sk-bar-acts">
+      <button class="iconbtn sm" id="bgmBtn" type="button" data-icon-only="1" aria-label="배경음악" aria-pressed="true">🎵</button>
+      <button class="iconbtn sm" id="sndBtn" type="button" aria-label="효과음" aria-pressed="true">🔊</button>
+      <button class="iconbtn sm" id="rulesBtn" type="button" aria-label="하는 법">📖</button>
+      <button class="iconbtn sm" id="rankBtn" type="button" aria-label="랭킹">🏆</button>
+    </div>
+  </header>
+
+  <main class="sk-main">
+    <section class="sk-left">
+      <div class="sk-hud">
+        <div class="sk-stat">
+          <span>점수</span>
+          <b id="scoreVal">0</b>
+        </div>
+        <div class="sk-stat">
+          <span>최고 기록</span>
+          <b id="bestVal">0</b>
+        </div>
+        <div class="sk-stat next">
+          <span>다음 냥이</span>
+          <div id="nextPreview" class="sk-next-badge">🐾</div>
+        </div>
+      </div>
+
+      <div class="sk-board-frame">
+        <canvas id="gameCanvas" width="380" height="520" aria-label="베니 냥합치기 보드"></canvas>
+        <div id="overOverlay" class="sk-overlay" hidden>
+          <div class="sk-over-card">
+            <div class="sk-over-em">🐱✨</div>
+            <h2>상자가 가득 찼어요!</h2>
+            <p class="sk-over-score">최종 점수 <b id="overScore">0</b>점</p>
+            <p class="sk-over-meta" id="overMeta">최고 진화: 치즈 냥</p>
+            <div class="sk-over-btns">
+              <button type="button" class="btn primary" id="retryBtn">🔄 다시 도전</button>
+              <button type="button" class="btn" id="overRankBtn">🏆 랭킹 보기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sk-controls">
+        <button type="button" class="sk-pill-btn" id="modeDailyBtn" aria-pressed="false">📅 오늘의 시드</button>
+        <button type="button" class="sk-pill-btn" id="nudgeBtn">📦 흔들기 (<span id="nudgeCnt">2</span>)</button>
+        <button type="button" class="sk-pill-btn" id="restartBtn">↺ 새 판</button>
+      </div>
+    </section>
+
+    <aside class="sk-right">
+      <div class="sk-card">
+        <h3>🐾 11단계 고양이 진화표</h3>
+        <div class="sk-evo-list" id="evoList"></div>
+      </div>
+      <div class="sk-card sk-tips">
+        <h3>💡 고득점 꿀팁</h3>
+        <ul>
+          <li>같은 고양이 둘이 닿으면 <b>한 단계 큰 고양이</b>로 진화해요!</li>
+          <li><b>연속 합체(연쇄)</b>가 터질수록 콤보 배수가 올라가요!</li>
+          <li>작은 냥이가 큰 냥이 아래 깔리지 않게 한쪽 벽부터 쌓아 보세요.</li>
+          <li>막힐 땐 <b>📦 흔들기</b>(판당 2회)로 합체 각을 만들 수 있어요.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="../common/gate.js?v=27"></script>
+<script src="../common/cozy.js?v=13"></script>
+<script src="../common/bgm.js?v=1"></script>
+<script src="../common/tutorial.js?v=2"></script>
+<script src="../common/me.js?v=20"></script>
+<script src="../common/rank.js?v=18"></script>
+<script src="../common/arena.js?v=19"></script>
+<script src="../common/social.js?v=2"></script>
+<script src="core.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body>
+</html>
