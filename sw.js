@@ -1,7 +1,7 @@
 /* 베니 아케이드 — 오프라인(비행기 모드) 지원 Service Worker
    · 온라인일 때는 항상 서버에서 최신 파일을 먼저 받고(Network-first) 캐시를 갱신해 배포가 밀리지 않게 함
    · 비행기 모드·통신 음영 지역 등 오프라인일 때는 캐시된 화면·퍼즐 은행으로 즉시 열림 */
-const CACHE = "benny-arcade-v50";
+const CACHE = "benny-arcade-v51";
 const CORE = [
   "./",
   "./index.html",
@@ -97,12 +97,18 @@ const CORE = [
   "./escape/core.js",
   "./escape/ep2-core.js",
   "./escape/ep2-ui.js",
+  "./escape/ep3-core.js",
+  "./escape/ep3-ui.js",
   "./escape/tutorial.js",
   "./escape/main.js",
   "./escape/assets/ep2_north.jpg",
   "./escape/assets/ep2_east.jpg",
   "./escape/assets/ep2_south.jpg",
   "./escape/assets/ep2_west.jpg",
+  "./escape/assets/ep3_north.jpg",
+  "./escape/assets/ep3_east.jpg",
+  "./escape/assets/ep3_south.jpg",
+  "./escape/assets/ep3_west.jpg",
   "./escape/assets/wall_north.jpg",
   "./escape/assets/wall_north_fixed.jpg",
   "./escape/assets/wall_east.jpg",
