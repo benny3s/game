@@ -1,0 +1,126 @@
+/* 베니 네온 드라이브 3D — 사이버 선셋 3D 레이싱 HUD & 터치 조작 */
+:root {
+  --bg: #080416;
+  --ink: #f8fafc;
+  --cyan: #38bdf8;
+  --pink: #f472b6;
+  --gold: #fde047;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+  background: #080416; color: var(--ink);
+  font-family: 'IBM Plex Sans KR', system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+[hidden] { display: none !important; }
+#glWrap { position: fixed; inset: 0; z-index: 1; }
+#glWrap canvas { width: 100% !important; height: 100% !important; display: block; }
+
+/* HUD */
+.hud-top {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 12px; right: 12px;
+  z-index: 10; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  pointer-events: none;
+}
+.hud-group { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+.hud-pill {
+  padding: 6px 12px; border-radius: 11px;
+  background: rgba(10, 8, 28, 0.78); backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.35); color: #fff;
+  display: grid; gap: 1px; min-width: 82px;
+}
+.hud-pill small { font-size: 10.5px; color: #94a3b8; font-weight: 700; letter-spacing: 0.04em; }
+.hud-pill b { font: 800 19px/1.1 var(--mono); color: #fff; font-variant-numeric: tabular-nums; }
+.hud-pill.score b { color: var(--gold); }
+.hud-pill.speed b { color: var(--cyan); }
+.hud-btn {
+  padding: 8px 11px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(10, 8, 28, 0.8); color: #f8fafc; font: 700 13px inherit; cursor: pointer;
+}
+.hud-btn:hover { border-color: var(--cyan); }
+
+/* 니트로 바 & 콤보 콜아웃 */
+.hud-nitro {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  transform: translateX(-50%); z-index: 10; width: min(290px, 56vw);
+  display: grid; gap: 4px; pointer-events: none;
+}
+.nitro-hd { display: flex; justify-content: space-between; font: 800 12px var(--mono); color: #bae6fd; text-shadow: 0 1px 4px #000; }
+.nitro-track {
+  height: 11px; border-radius: 99px; background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.45); overflow: hidden;
+}
+.nitro-fill {
+  height: 100%; width: 55%; border-radius: 99px;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #f472b6);
+  box-shadow: 0 0 14px #38bdf8; transition: width 0.06s linear;
+}
+.callout {
+  position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); z-index: 12;
+  font: 900 clamp(22px, 4vw, 34px)/1.1 inherit; color: #fde047;
+  text-shadow: 0 0 20px rgba(244, 114, 182, 0.85), 0 3px 10px #000;
+  pointer-events: none; opacity: 0; transition: opacity 0.18s, transform 0.18s;
+}
+.callout.show { opacity: 1; transform: translate(-50%, -62%) scale(1.06); }
+
+/* 모바일 터치 조작 */
+.touch-pad {
+  position: fixed; inset: auto 14px calc(env(safe-area-inset-bottom, 0px) + 14px) 14px;
+  z-index: 15; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+}
+.touch-steer { display: flex; gap: 10px; pointer-events: auto; }
+.tbtn {
+  width: 66px; height: 66px; border-radius: 50%; border: 2px solid rgba(56, 189, 248, 0.55);
+  background: rgba(10, 14, 34, 0.65); color: #fff; font-size: 24px; font-weight: 900;
+  display: grid; place-items: center; touch-action: none;
+}
+.tbtn:active, .tbtn.on { background: rgba(56, 189, 248, 0.42); transform: scale(0.95); }
+.tbtn.nitro {
+  pointer-events: auto; width: 78px; height: 78px; font-size: 14px;
+  border-color: rgba(244, 114, 182, 0.78);
+  background: radial-gradient(circle at 35% 30%, rgba(244, 114, 182, 0.42), rgba(56, 189, 248, 0.2));
+}
+.tbtn.nitro.on { box-shadow: 0 0 26px rgba(244, 114, 182, 0.8); }
+@media (pointer: fine) and (min-width: 900px) { .touch-pad { opacity: 0.45; } }
+
+/* 메뉴 & 결과 오버레이 */
+.ov {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px;
+  background: radial-gradient(circle at 50% 25%, rgba(59, 7, 100, 0.68), rgba(6, 4, 18, 0.88));
+  backdrop-filter: blur(7px);
+}
+.card {
+  width: min(490px, 100%); display: grid; gap: 14px; padding: 22px 22px 20px; border-radius: 18px;
+  background: rgba(13, 10, 32, 0.94); border: 1.5px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.75);
+}
+.card-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-hd h1 { margin: 0; font-size: 22px; color: #fff; text-shadow: 0 0 18px rgba(56, 189, 248, 0.6); }
+.back-a { color: #bae6fd; text-decoration: none; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); }
+.tracks { display: grid; gap: 7px; }
+.tr-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+  padding: 10px 13px; border-radius: 12px; border: 1.5px solid rgba(148, 163, 184, 0.26);
+  background: rgba(20, 16, 48, 0.85); color: #e2e8f0; cursor: pointer;
+}
+.tr-btn b { display: block; font-size: 14.5px; color: #fff; }
+.tr-btn small { font-size: 12px; color: #94a3b8; }
+.tr-btn.on { border-color: #38bdf8; background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(244, 114, 182, 0.16)); box-shadow: 0 0 18px rgba(56, 189, 248, 0.25); }
+.play-cta {
+  width: 100%; padding: 13px; border: 0; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(90deg, #0ea5e9, #6366f1, #ec4899); color: #fff;
+  font: 800 17px inherit; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.42);
+}
+.play-cta:hover { filter: brightness(1.08); }
+.sub-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.sub-btn {
+  padding: 8px 13px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(255, 255, 255, 0.06); color: #e2e8f0; font: 700 13px inherit; cursor: pointer;
+}
+.res-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.res-box { padding: 10px; border-radius: 11px; background: rgba(30, 27, 65, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); text-align: center; }
+.res-box small { display: block; font-size: 11.5px; color: #94a3b8; }
+.res-box b { font: 800 20px var(--mono); color: #fde047; }
+.kbd-tip { margin: 0; font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.5; }
