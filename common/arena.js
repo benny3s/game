@@ -517,7 +517,7 @@ const Arena = (() => {
 
   // ── 방 목록: 색인 + 방마다 방장 확인 → 방장이 없으면 '빈 방' (누구나 지울 수 있음)
   const ONLINE_GAMES = [
-    "liar", "kua", "gostop", "seotda", "poker", "onecard", "cube",
+    "liar", "codenames", "kua", "gostop", "seotda", "poker", "onecard", "cube",
     "catch", "draw", "genius", "survival", "brain", "baduk", "omok",
     "chess", "janggi", "yut", "billiards", "volley", "land", "nyang", "snake",
   ];
