@@ -480,6 +480,36 @@
     return { ok: true };
   }
 
+  function nextBossPreview(st) {
+    if (!st) return null;
+    const ante = st.blindIdx >= 2 ? st.ante + 1 : st.ante;
+    const mod = BOSS_MODS[(ante - 1 + (st.seed % BOSS_MODS.length)) % BOSS_MODS.length];
+    return { ante, mod, isNextNow: st.blindIdx === 1 };
+  }
+
+  function getDeckSummary(st) {
+    if (!st) return null;
+    const bySuit = { S: 0, H: 0, D: 0, C: 0 };
+    const byRank = {};
+    for (let r = 2; r <= 14; r++) byRank[r] = 0;
+    let enhancedCount = 0;
+    for (const c of st.drawPile) {
+      if (bySuit[c.suit] != null) bySuit[c.suit]++;
+      if (byRank[c.rank] != null) byRank[c.rank]++;
+      if (c.enh) enhancedCount++;
+    }
+    const deckEnhanced = st.deck.filter(c => !!c.enh).length;
+    return {
+      drawTotal: st.drawPile.length,
+      fullTotal: st.deck.length,
+      handTotal: st.hand.length,
+      bySuit,
+      byRank,
+      enhancedCount,
+      deckEnhanced,
+    };
+  }
+
   const api = {
     SUITS,
     SUIT_SYM,
@@ -491,6 +521,8 @@
     todaySeed,
     evaluateHand,
     handStats,
+    nextBossPreview,
+    getDeckSummary,
     createGame,
     toggleSelect,
     sortHand,

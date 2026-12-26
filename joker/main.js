@@ -15,6 +15,39 @@
 
   const ENH_LABEL = { bonus: "+30칩", mult: "+4배", glass: "×1.5배", gold: "+2G" };
 
+  let actx = null;
+  function playBigChime(high = false) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+      const notes = high ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 493.88, 587.33];
+      const t0 = actx.currentTime;
+      notes.forEach((f, idx) => {
+        const osc = actx.createOscillator();
+        const g = actx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, t0 + idx * 0.055);
+        g.gain.setValueAtTime(0.11, t0 + idx * 0.055);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + idx * 0.055 + 0.24);
+        osc.connect(g); g.connect(actx.destination);
+        osc.start(t0 + idx * 0.055);
+        osc.stop(t0 + idx * 0.055 + 0.25);
+      });
+    } catch (e) {}
+  }
+
+  let burstTimer = 0;
+  function showScoreBurst(p) {
+    const el = $("scoreBurst");
+    if (!el) return;
+    el.textContent = `💥 +${p.total.toLocaleString()}점 (${p.chips} × ${p.mult})`;
+    el.classList.add("show");
+    clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => el.classList.remove("show"), 1150);
+  }
+
   let st = null;
   let dailyMode = false;
   let ranked = false;
@@ -62,6 +95,7 @@
     $("handsLeft").textContent = String(st.handsLeft);
     $("discardsLeft").textContent = String(st.discardsLeft);
     $("jokerCnt").textContent = String(st.jokers.length);
+    if ($("deckLeftCnt")) $("deckLeftCnt").textContent = String(st.drawPile.length);
 
     // 조커 선반
     const inShop = st.phase === "shop";
@@ -139,6 +173,12 @@
       const rw = st.lastPlay.reward;
       $("rewardMsg").textContent = `클리어 보상 +${rw.earned}G (기본 ${rw.baseReward} + 남은핸드 ${rw.handBonus} + 이자 ${rw.interest}${rw.pigBonus ? ` + 돼지 ${rw.pigBonus}` : ""})`;
     }
+    const nb = J.nextBossPreview(st);
+    const nbEl = $("nextBossPreview");
+    if (nbEl && nb) {
+      nbEl.hidden = false;
+      nbEl.textContent = `${nb.isNextNow ? "⚠️ 바로 다음 보스" : `예고 보스 (앤티 ${nb.ante})`}: ${nb.mod.name} — ${nb.mod.desc}`;
+    }
     $("rerollBtn").textContent = `🎲 리롤 (${st.rerollCost}G)`;
     $("rerollBtn").disabled = st.gold < st.rerollCost;
 
@@ -208,20 +248,24 @@
   }
 
   // 액션 버튼
-  $("playHandBtn").onclick = () => {
+  function doPlaySelected() {
     const r = J.playSelected(st);
     if (!r.ok) { toast(r.err); sfx("bad"); return; }
     const p = r.result;
     $("lastLog").textContent = `${p.name}: ${p.chips} × ${p.mult} = ${p.total.toLocaleString()}점! (${p.steps.slice(1).join(" · ") || "기본 족보"})`;
+    showScoreBurst(p);
+    if (p.cleared || p.total >= 500) playBigChime(p.cleared);
     sfx(p.cleared ? "win" : p.total >= 500 ? "good" : "tap");
     render();
-  };
-  $("discardBtn").onclick = () => {
+  }
+  $("playHandBtn").onclick = doPlaySelected;
+  function doDiscardSelected() {
     const r = J.discardSelected(st);
     if (!r.ok) { toast(r.err); sfx("bad"); return; }
     sfx("tap");
     render();
-  };
+  }
+  $("discardBtn").onclick = doDiscardSelected;
   $("sortBtn").onclick = () => {
     J.sortHand(st, st.sortBy === "rank" ? "suit" : "rank");
     sfx("tap");
@@ -265,6 +309,50 @@
   };
   $("handsCloseBtn").onclick = () => { $("handsModal").hidden = true; };
   $("handsModal").onclick = e => { if (e.target === $("handsModal")) $("handsModal").hidden = true; };
+
+  function openDeckModal() {
+    const d = J.getDeckSummary(st);
+    if (!d) return;
+    const ranksDesc = [14,13,12,11,10,9,8,7,6,5,4,3,2];
+    $("deckModalBody").innerHTML = `
+      <div style="font-size:13px;color:#cbd5e1">드로우 더미 <b style="color:#fde047">${d.drawTotal}장</b> · 현재 손패 ${d.handTotal}장 · 전체 덱 ${d.fullTotal}장 (✨ 강화 카드 ${d.deckEnhanced}장)</div>
+      <div class="jk-deck-suits">
+        <div class="jk-suit-pill">♠ ${d.bySuit.S}</div>
+        <div class="jk-suit-pill red">♥ ${d.bySuit.H}</div>
+        <div class="jk-suit-pill red">♦ ${d.bySuit.D}</div>
+        <div class="jk-suit-pill">♣ ${d.bySuit.C}</div>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;font-weight:700">남은 숫자별 장수 (플러시·스트레이트 계산용)</div>
+      <div class="jk-deck-ranks">
+        ${ranksDesc.map(r => `<div class="jk-rank-cell${d.byRank[r] === 0 ? " zero" : ""}"><span>${J.RANK_LABEL[r]}</span><b>${d.byRank[r]}</b></div>`).join("")}
+      </div>`;
+    $("deckModal").hidden = false;
+  }
+  if ($("deckInfoBtn")) $("deckInfoBtn").onclick = openDeckModal;
+  if ($("deckCloseBtn")) $("deckCloseBtn").onclick = () => { $("deckModal").hidden = true; };
+  if ($("deckModal")) $("deckModal").onclick = e => { if (e.target === $("deckModal")) $("deckModal").hidden = true; };
+
+  // 키보드 단축키 (Enter/Space 제출 · D 버리기 · S 정렬 · Esc 닫기)
+  window.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") {
+      $("handsModal").hidden = true;
+      if ($("deckModal")) $("deckModal").hidden = true;
+      return;
+    }
+    if (!st || st.phase !== "play") return;
+    if (document.querySelector(".tut-ov, .rk-ov, .overlay:not([hidden])")) return;
+    if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if ((ev.key === "Enter" || ev.key === " ") && st.selectedIds.length > 0 && !(document.activeElement && document.activeElement.tagName === "BUTTON")) {
+      ev.preventDefault();
+      doPlaySelected();
+    } else if (ev.key === "d" || ev.key === "D") {
+      if (st.selectedIds.length > 0 && st.discardsLeft > 0) doDiscardSelected();
+    } else if (ev.key === "s" || ev.key === "S") {
+      J.sortHand(st, st.sortBy === "rank" ? "suit" : "rank");
+      sfx("tap");
+      renderPlay();
+    }
+  });
 
   $("rulesBtn").onclick = () => {
     if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "joker", title: "🃏 베니 조커 홀덤 1분 규칙", autoplay: false, steps: TUTORIAL_STEPS });

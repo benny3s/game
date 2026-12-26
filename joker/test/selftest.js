@@ -51,4 +51,11 @@ assert.strictEqual(st.phase, "play");
 assert.strictEqual(st.blindIdx, 1);
 assert.strictEqual(st.hand.length, 8);
 
-console.log(`PASS joker selftest (10 hands, 20 jokers, daily determinism, Chips*Mult=${played.result.total}, shop/planet/blind)`);
+// 3. 덱 요약 & 다음 보스 예고 검증
+const dSum = J.getDeckSummary(st);
+assert.strictEqual(dSum.drawTotal + dSum.handTotal, dSum.fullTotal);
+assert.strictEqual(dSum.bySuit.S + dSum.bySuit.H + dSum.bySuit.D + dSum.bySuit.C, dSum.drawTotal);
+const bossPv = J.nextBossPreview(st);
+assert.ok(bossPv && bossPv.mod && bossPv.mod.name && bossPv.isNextNow === true);
+
+console.log(`PASS joker selftest (10 hands, 20 jokers, daily determinism, Chips*Mult=${played.result.total}, shop/planet/blind, deck-summary, boss-preview)`);
