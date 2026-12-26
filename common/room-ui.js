@@ -291,6 +291,7 @@
     let roomsFailed = false;
     let pollTimer = null;
     let fetchSeq = 0;
+    let unsubOnline = null;
 
     const getMeName = () => {
       try {
@@ -411,6 +412,9 @@
         const stTxt = busy ? "게임 중" : full ? "꽉 참" : "대기 중";
         const nm = r.ti ? esc(r.ti) : `${esc(r.h || "방장")}의 방`;
         const isSame = opts.game && r.game === opts.game;
+        const whoList = Array.isArray(r.ps) && r.ps.length
+          ? `👥 ${r.ps.map(x => esc(String(x || "?").slice(0, 12))).join(", ")}`
+          : `👑 ${esc(r.h || "?")}`;
         return `<div class="rm-rcard">
           <div class="rm-rcard-top">
             <span class="rm-rgame ${isSame ? "same" : ""}">${esc(gameLabel(r.game))}</span>
@@ -418,7 +422,7 @@
             <span class="rm-rstate ${stCls}">${stTxt}</span>
           </div>
           <div class="rm-rcard-bot">
-            <span class="rm-rmeta">👑 ${esc(r.h || "?")} · ${n}/${max}명${w ? ` · 📺 ${w}` : ""}${r.m ? ` · ${esc(r.m)}` : ""} · #${esc(r.code)}</span>
+            <span class="rm-rmeta">${whoList} · ${n}/${max}명${w ? ` · 📺 ${w}` : ""}${r.m ? ` · ${esc(r.m)}` : ""} · #${esc(r.code)}</span>
             <div class="rm-rbtns">
               <button type="button" class="rm-rbtn" data-rm-join-game="${esc(r.game)}" data-rm-join-code="${esc(r.code)}" ${(busy || full) ? "disabled" : ""}>▶ 입장</button>
               <button type="button" class="rm-rbtn watch" data-rm-watch-game="${esc(r.game)}" data-rm-watch-code="${esc(r.code)}">📺 구경</button>
@@ -531,6 +535,7 @@
                 <button type="button" class="rm-rref" data-rm-codego title="방 코드로 바로 입장">코드 입장</button>
               </div>
               <div class="rm-rlist" data-rm-rlist aria-live="polite"></div>
+              <div data-rm-online hidden></div>
             </section>
 
             <section class="rm-panel" aria-label="새 방 만들기 및 바로 시작">
@@ -633,7 +638,14 @@
       if (det) det.addEventListener("toggle", () => { seatsOpen = det.open; });
 
       updateHeaderAndButtons();
-      if (showRooms) renderRoomList();
+      if (showRooms) {
+        renderRoomList();
+        if (unsubOnline) { unsubOnline(); unsubOnline = null; }
+        const onBox = wrap.querySelector("[data-rm-online]");
+        if (onBox && root.BennySocial && root.BennySocial.mountOnline) {
+          unsubOnline = root.BennySocial.mountOnline(onBox);
+        }
+      }
     }
 
     function submitSearchCode() {
@@ -780,6 +792,7 @@
       refreshRooms,
       destroy() {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (unsubOnline) { unsubOnline(); unsubOnline = null; }
         wrap.remove();
       },
     };

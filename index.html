@@ -1122,12 +1122,13 @@ button { font: inherit; cursor: pointer; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="common/gate.js?v=25"></script>
+<script src="common/gate.js?v=26"></script>
 <script src="common/mistakes.js?v=2"></script>
 <script src="common/me.js?v=19"></script>
 <script src="common/rank.js?v=18"></script>
-<script src="common/arena-mock.js?v=11"></script>
-<script src="common/arena.js?v=18"></script>
+<script src="common/arena-mock.js?v=12"></script>
+<script src="common/arena.js?v=19"></script>
+<script src="common/social.js?v=1"></script>
 <script src="common/bank.js?v=14"></script>
 <script>
 (() => {
@@ -1843,6 +1844,12 @@ button { font: inherit; cursor: pointer; }
   let openRoomsLoading = false;
   let roomFilterQ = "";
   let roomFetchSeq = 0;
+  let unsubOrOnline = null;
+  let unsubOrLounge = null;
+  const clearOrSocial = () => {
+    if (unsubOrOnline) { unsubOrOnline(); unsubOrOnline = null; }
+    if (unsubOrLounge) { unsubOrLounge(); unsubOrLounge = null; }
+  };
 
   // 친절한 5개 장르 + PC 게임 묶음 (모든 28개 게임 누락 없이 매핑)
   const GROUP_OF = {
@@ -2289,6 +2296,9 @@ button { font: inherit; cursor: pointer; }
             const stCls = busy ? "play" : full ? "full" : "";
             const stTxt = busy ? "게임 중" : full ? "꽉 참" : "대기 중";
             const nm = r.ti ? escH(r.ti) : `${escH(r.h || "방장")}의 방`;
+            const whoList = Array.isArray(r.ps) && r.ps.length
+              ? `👥 ${r.ps.map(x => escH(String(x || "?").slice(0, 12))).join(", ")}`
+              : `👑 ${escH(r.h || "?")}`;
             return `<div class="or-card">
               <div class="or-top">
                 <span class="or-game">${escH(gameBadgeText(r.game))}</span>
@@ -2296,7 +2306,7 @@ button { font: inherit; cursor: pointer; }
                 <span class="or-state ${stCls}">${stTxt}</span>
               </div>
               <div class="or-bot">
-                <span class="or-meta">👑 ${escH(r.h || "?")} · ${n}/${max}명${w ? ` · 📺 ${w}` : ""}${r.m ? ` · ${escH(r.m)}` : ""} · #${escH(r.code)}</span>
+                <span class="or-meta">${whoList} · ${n}/${max}명${w ? ` · 📺 ${w}` : ""}${r.m ? ` · ${escH(r.m)}` : ""} · #${escH(r.code)}</span>
                 <div class="or-acts">
                   <a class="or-btn${(busy || full) ? " disabled" : ""}" href="${roomHref(r.game, r.code, false)}">▶ 입장</a>
                   <a class="or-btn watch" href="${roomHref(r.game, r.code, true)}">📺 구경</a>
@@ -2324,7 +2334,9 @@ button { font: inherit; cursor: pointer; }
       return;
     }
 
+    clearOrSocial();
     grid.innerHTML = `<div class="or-wrap">
+      <div id="orOnlineBox" hidden></div>
       <div class="or-head">
         <div>
           <h3 id="orHeading">🌐 지금 열린 방 (${openRooms.length}개)</h3>
@@ -2336,7 +2348,12 @@ button { font: inherit; cursor: pointer; }
         </div>
       </div>
       <div id="orBody">${listHtml}</div>
+      <div id="orLoungeBox" hidden></div>
     </div>`;
+    if (window.BennySocial) {
+      unsubOrOnline = BennySocial.mountOnline($("orOnlineBox"));
+      unsubOrLounge = BennySocial.mountLounge($("orLoungeBox"));
+    }
     const rf = $("orRefreshBtn");
     if (rf) rf.onclick = () => fetchOpenRooms(true);
     const inp = $("orFilterInput");
@@ -2373,6 +2390,7 @@ button { font: inherit; cursor: pointer; }
       renderOpenRoomsPanel(grid);
       return;
     }
+    clearOrSocial();
 
     if (activeCat === "groups" && activeGenre === "all" && !searchQ) {
       const byId = Object.fromEntries(games.map(g => [g.id, g]));

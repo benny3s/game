@@ -211,9 +211,48 @@ const Gate = (() => {
   //   (관리자만 읽음: 아케이드 첫 화면 '👥 방문자' · logs.html) · mode = admin | allowed | bridge | guest
   // 자동 시험 브라우저 · Claude 앱 안 브라우저는 방문자·열어 본 수에 안 남김 (11-04·11-05 실서버 확인이 '손님'으로 보였음)
   const IS_BOT = (!!navigator.webdriver || /\bClaude\//.test(navigator.userAgent || "")) && !FORCE_GATE;
-  let presenceOn = false, presencePut = null, presenceSig = "", presenceRef = null, presenceT = null;
+  let presenceOn = false, presencePut = null, presenceSig = "", presenceRef = null, onlineRef = null, presenceT = null;
+  let curAct = IS_PORTAL ? "portal" : "lobby", curRoom = "", socialLoaded = false;
   const presMode = () => (state.isAdmin ? "admin" : state.allowed ? "allowed" : state.isMember || state.role === "bridge_free" ? "bridge" : "guest");
   const profName = () => { try { const m = JSON.parse(localStorage.getItem("game.me") || "null"); return (m && m.name) || ""; } catch (e) { return ""; } };
+  const quotaStr = () => {
+    if (state.role === "guest_free" || state.status === "guest_over") return `손님 ${guestUsed()}/${GUEST_GAMES}판`;
+    if (state.role === "bridge_free" || state.status === "free_over") return `브릿지 ${Math.ceil(freeLeft(state.uid) / 60)}/${FREE_MIN}분`;
+    if (state.allowed && state.expiresAt > 0) return leftTxt(state.expiresAt);
+    return "";
+  };
+  function ensureSocialScript() {
+    if (socialLoaded || window.BennySocial || !GATE_BASE) return;
+    if (typeof document !== "undefined" && document.querySelector('script[src*="social.js"]')) { socialLoaded = true; return; }
+    if (!(state.isAdmin || state.allowed || (IS_LOCAL && IS_MOCK))) return;
+    socialLoaded = true;
+    loadScript(GATE_BASE + "social.js?v=1").catch(() => { socialLoaded = false; });
+  }
+  function setActivity(p = {}) {
+    const nextAct = String((p && p.act) || (IS_PORTAL ? "portal" : "lobby")).slice(0, 20);
+    const nextRoom = String((p && p.room) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (nextAct === curAct && nextRoom === curRoom) return;
+    curAct = nextAct;
+    curRoom = nextRoom;
+    if (presencePut) presencePut(true);
+    try { dispatchEvent(new CustomEvent("benny:activity", { detail: { act: curAct, room: curRoom } })); } catch (e) {}
+  }
+  // 모든 게임에서 body.playing 전환을 자동 감지해 혼자 플레이('solo') ↔ 대기실('lobby') 상태를 보고
+  function watchBodyPlaying() {
+    if (IS_PORTAL || typeof MutationObserver === "undefined") return;
+    const sync = () => {
+      if (!document.body || curAct === "room" || curAct === "play") return;
+      const isPlaying = document.body.classList.contains("playing");
+      setActivity({ act: isPlaying ? "solo" : "lobby", room: "" });
+    };
+    const startObs = () => {
+      if (!document.body) return;
+      sync();
+      new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    };
+    if (document.body) startObs(); else document.addEventListener("DOMContentLoaded", startObs, { once: true });
+  }
+  watchBodyPlaying();
   // 🔥 게임별 '열어 본 수' (아케이드 추천 순서용, 누구나 읽음) — 게임 페이지를 연 탭마다 한 번
   function countPlay() {
     const g = detectGameId();
@@ -227,21 +266,41 @@ const Gate = (() => {
     try {
       const ref = presenceRef = db().ref("game_presence/" + user.uid);
       const put = soft => {
-        const name = String(state.name || profName() || "손님").slice(0, 16), mode = presMode(), sig = name + "|" + mode;
+        const name = String(state.name || profName() || "손님").slice(0, 16);
+        const mode = presMode(), gId = detectGameId().slice(0, 20), q = quotaStr().slice(0, 32);
+        const sig = `${name}|${mode}|${gId}|${curAct}|${curRoom}|${q}`;
         if (soft && sig === presenceSig) return;
         presenceSig = sig;
-        ref.set({ name, game: detectGameId().slice(0, 20), t: TS(), ua: detectDeviceName().slice(0, 60), mode }).catch(() => {});
+        const payload = { name, game: gId, t: TS(), ua: detectDeviceName().slice(0, 60), mode, act: curAct };
+        if (curRoom) payload.room = curRoom;
+        if (q) payload.quota = q;
+        ref.set(payload).catch(() => {});
+        if (state.isAdmin || state.allowed) {
+          ensureSocialScript();
+          if (!onlineRef) {
+            onlineRef = db().ref("arcade_online/" + user.uid);
+            onlineRef.onDisconnect().remove().catch(() => {});
+          }
+          const oPay = { name: name || "친구", game: gId, t: TS(), act: curAct };
+          if (curRoom) oPay.room = curRoom;
+          if (state.isAdmin) oPay.admin = true;
+          onlineRef.set(oPay).catch(() => {});
+        } else if (onlineRef) {
+          try { onlineRef.onDisconnect().cancel().catch(() => {}); onlineRef.remove().catch(() => {}); } catch (e) {}
+          onlineRef = null;
+        }
       };
       presencePut = put;
       ref.onDisconnect().update({ t: TS() }).then(() => put(), () => put());
-      presenceT = setInterval(() => { if (!document.hidden) put(); }, 5 * 60 * 1000);   // 5분마다 '아직 있어요'
+      presenceT = setInterval(() => { if (!document.hidden) put(); }, 2 * 60 * 1000);   // 2분마다 '아직 있어요'
     } catch (e) { presenceOn = false; }
   }
   // 계정이 바뀌면(switchUser) 예전 uid 자리 기록을 멈춤 → 다음 startPresence 가 새 uid 로 (예전 자리는 권한이 없어 오류만 남)
   function stopPresence() {
     if (presenceRef) { try { presenceRef.onDisconnect().cancel().catch(() => {}); } catch (e) {} }
+    if (onlineRef) { try { onlineRef.onDisconnect().cancel().catch(() => {}); onlineRef.remove().catch(() => {}); } catch (e) {} }
     clearInterval(presenceT); presenceT = null;
-    presenceOn = false; presencePut = null; presenceSig = ""; presenceRef = null;
+    presenceOn = false; presencePut = null; presenceSig = ""; presenceRef = null; onlineRef = null;
   }
   function applyAllowed(role, exp, name) {
     state.allowed = true;
@@ -291,6 +350,7 @@ const Gate = (() => {
       if (document.hidden) return;
       lsSet(FREE_KEY, JSON.stringify({ uid: state.uid, d: dayKST(), s: freeUsed(state.uid) + 5 }));
       state.freeLeft = freeLeft(state.uid);
+      if (presencePut) presencePut(true);
       if (state.freeLeft <= 60 && !freeWarned) { freeWarned = true; gToast("💞 오늘 무료 시간이 1분 남았어요"); }
       if (state.freeLeft <= 0) {
         clearInterval(freeTimer); freeTimer = null;
@@ -999,7 +1059,8 @@ const Gate = (() => {
   }
 
   // 아케이드 첫 화면 '👥 방문자' (관리자만): 지금 · 오늘 · 7일 수와 오늘 온 사람 → 📊 자세히(logs.html)
-  const GAME_KO = { portal: "첫 화면", gostop: "고스톱", seotda: "섯다", onecard: "원카드", poker: "홀덤", baduk: "바둑", omok: "오목", chess: "체스", janggi: "장기", yut: "윷놀이", billiards: "당구", volley: "냥냥 배구", land: "땅따먹기", nyang: "냥도쿠", snake: "지렁이", cube: "베니큐브", draw: "베니스트레이션", catch: "베니캐치", sc: "스타크래프트 도전", escape: "방탈출", brain: "두뇌 랩", genius: "지니어스" };
+  const GAME_KO = { portal: "첫 화면", gostop: "고스톱", seotda: "섯다", onecard: "원카드", poker: "홀덤", baduk: "바둑", omok: "오목", chess: "체스", janggi: "장기", yut: "윷놀이", billiards: "당구", volley: "냥냥 배구", land: "땅따먹기", nyang: "냥도쿠", snake: "지렁이", cube: "베니큐브", draw: "베니스트레이션", catch: "베니캐치", sc: "스타크래프트", escape: "방탈출", brain: "두뇌 랩", genius: "지니어스", liar: "베니 라이어", kua: "베니 크아", survival: "베니 서바이벌", autochess: "롤토체스", pc: "PC 게임" };
+  const ACT_KO = { portal: "둘러보기", lobby: "대기실", solo: "혼자 중", room: "대기방", play: "멀티 중" };
   async function mountVisitors(el) {
     injectStyle();
     await ensureFirebase();
@@ -1017,13 +1078,15 @@ const Gate = (() => {
         o.devs.push(p.ua || "?");
         o.uids.push(p.uid);
         if ((RANK[p.mode] || 0) > (RANK[o.mode] || 0)) o.mode = p.mode;
-        if (p.t > o.t) { o.t = p.t; o.game = p.game; }
+        if (p.t > o.t) { o.t = p.t; o.game = p.game; o.act = p.act; o.room = p.room; o.quota = p.quota; }
       }
       const all = [...by.values()];
       const live = all.filter(p => now - p.t < 6 * 60000), today = all.filter(p => p.t >= d0.getTime()), week = all.filter(p => now - p.t < 7 * DAY);
       const rows = today.sort((a, b) => b.t - a.t).slice(0, 16).map(p => {
         const canQuick = (p.mode === "guest" || p.mode === "bridge");
-        const label = `${MODE[p.mode] || "👀"} ${p.name && p.name !== "손님" ? esc(p.name) : `손님${p.devs[0] !== "?" ? ` (${esc(p.devs[0])})` : ""}`} <small>${esc(GAME_KO[p.game] || p.game || "")} · ${fmtTimeAgo(p.t)}${p.devs.length > 1 ? ` · ${p.devs.length}기기` : ""}${canQuick ? " · +승인" : ""}</small>`;
+        const actTxt = p.room ? `방 #${p.room}` : (ACT_KO[p.act] || "");
+        const subParts = [GAME_KO[p.game] || p.game || "", actTxt, p.quota || "", fmtTimeAgo(p.t), p.devs.length > 1 ? `${p.devs.length}기기` : "", canQuick ? "+승인" : ""].filter(Boolean);
+        const label = `${MODE[p.mode] || "👀"} ${p.name && p.name !== "손님" ? esc(p.name) : `손님${p.devs[0] !== "?" ? ` (${esc(p.devs[0])})` : ""}`} <small>${esc(subParts.join(" · "))}</small>`;
         return canQuick
           ? `<button type="button" class="bgate-vis${now - p.t < 6 * 60000 ? " on" : ""}" data-visapp="${esc(p.uid)}" title="누르면 이 기기를 바로 허용할 수 있어요">${label}</button>`
           : `<span class="bgate-vis${now - p.t < 6 * 60000 ? " on" : ""}" title="${esc(p.devs.join(" · "))}">${label}</span>`;
@@ -1372,6 +1435,7 @@ const Gate = (() => {
     if (IS_LOCAL || IS_ROOM_GUEST) {
       state.unlocked = true;
       state.status = "active";
+      if (IS_LOCAL && IS_MOCK) ensureSocialScript();
       if (IS_ROOM_GUEST) {
         // 먼저 열어 두고 확인은 똑같이: 허용된 기기면 허용으로, 접속 기록도 남게 (11-05 규호 님 71판이 방문자에 안 보였음)
         checkPermissionsAndWatch().catch(e => console.warn("Gate init error:", e));
@@ -1435,7 +1499,13 @@ const Gate = (() => {
 
   const api = {
     get state() { return state; },
+    get activity() { return { act: curAct, room: curRoom, game: detectGameId() }; },
     OPEN_SOLO,
+    GAME_KO,
+    ACT_KO,
+    db: () => (app ? app.database() : null),
+    ensureFirebase,
+    setActivity,
     onChange(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); },
     roomLinkEnded,
     // 관리 권한 한 곳: 관리자 또는 허용된 기기 (오늘만이면 아직 안 끝났을 때만)

@@ -528,7 +528,9 @@ const Arena = (() => {
     const rows = await Promise.all(Object.keys(idx).slice(0, 40).map(async code => {
       const [m, p] = await Promise.all([base.child(`rooms/${code}/meta`).get(), base.child(`rooms/${code}/players`).get()]);
       const meta = m.val(), players = p.val() || {};
-      return { game, code, ...idx[code], n: seatedCount(players), w: watchCount(players), max: (meta && meta.max) || idx[code].max || 2, ph: (meta && meta.phase) || idx[code].ph, ti: (meta && meta.title) || idx[code].ti || "", lk: (meta ? meta.lock : idx[code].lk) ? 1 : 0, empty: !meta || !players[meta.host] };
+      const ps = Object.values(players).filter(x => x && !x.watch).map(x => String(x.name || "?").slice(0, 12)).slice(0, 8);
+      const ws = Object.values(players).filter(x => x && x.watch).map(x => String(x.name || "?").slice(0, 12)).slice(0, 4);
+      return { game, code, ...idx[code], n: seatedCount(players), w: watchCount(players), ps, ws, max: (meta && meta.max) || idx[code].max || 2, ph: (meta && meta.phase) || idx[code].ph, ti: (meta && meta.title) || idx[code].ti || "", lk: (meta ? meta.lock : idx[code].lk) ? 1 : 0, empty: !meta || !players[meta.host] };
     }));
     return rows.sort((a, b) => (a.empty - b.empty) || ((b.t || 0) - (a.t || 0)));
   }

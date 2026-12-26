@@ -88,16 +88,22 @@
 
   function showGuest() {
     $("admin").classList.add("hidden");
+    $("admin").hidden = true;
     $("guest").classList.remove("hidden");
+    $("guest").hidden = false;
   }
 
   function showAdmin() {
     $("guest").classList.add("hidden");
+    $("guest").hidden = true;
     $("admin").classList.remove("hidden");
+    $("admin").hidden = false;
 
     if (meta.isShowcase) {
       $("singleMode").classList.add("hidden");
+      $("singleMode").hidden = true;
       $("showcaseMode").classList.remove("hidden");
+      $("showcaseMode").hidden = false;
       $("localMitList").innerHTML = LOCAL_MIT.map(item =>
         `<button class="btn go" type="button" data-run="${item.id}" style="background:${item.accent}">${item.title}<br><small style="font-weight:500;opacity:.9;font-size:12px">${item.desc}</small></button>`
       ).join("");
@@ -119,7 +125,9 @@
     }
 
     $("showcaseMode").classList.add("hidden");
+    $("showcaseMode").hidden = true;
     $("singleMode").classList.remove("hidden");
+    $("singleMode").hidden = false;
     $("btnRun").onclick = () => {
       location.href = "benny-pc://run/" + meta.id;
       $("st").textContent = meta.title + " 실행을 요청했습니다. (이미 켜져 있으면 창을 앞으로 가져오거나 브라우저를 엽니다)";

@@ -1089,6 +1089,7 @@
   // ── 대기실
   function lobby() {
     show(); clearList(); updateTvBar();
+    if (window.Gate && Gate.setActivity && net) Gate.setActivity({ act: "room", room: net.code });
     const isHost = net.isHost;
     box.innerHTML = `<button class="arn-x" data-leave aria-label="나가기">✕</button>
       <h2>${esc(opt.title)} 대기실</h2>
@@ -1307,7 +1308,7 @@
     if (net.isHost) offs.push(net.on("p2p", () => { if (!playing) drawPlayers(); }));
     offs.push(net.on("meta", m => {
       if (!m) return;
-      if (m.phase === "play" && !playing) { playing = true; hide(); logMatch(); connBadge(); updateVoiceBtnUi(); updateTvBar(); opt.onStart && opt.onStart(ctx()); }
+      if (m.phase === "play" && !playing) { playing = true; hide(); logMatch(); connBadge(); updateVoiceBtnUi(); updateTvBar(); if (window.Gate && Gate.setActivity && net) Gate.setActivity({ act: "play", room: net.code }); opt.onStart && opt.onStart(ctx()); }
       else if (m.phase === "lobby" && playing) { playing = false; opt.onLobby && opt.onLobby(ctx()); updateVoiceBtnUi(); updateTvBar(); lobby(); }
       else if (!playing) { drawSettings(); drawCoach(); drawAccess(false); }
     }));
@@ -1321,6 +1322,7 @@
     backArmed = false;
     logEnd();
     const was = net; net = null; playing = false; offs.forEach(f => f()); offs = []; chatOff(); voiceOff();
+    if (window.Gate && Gate.setActivity) Gate.setActivity({ act: "lobby", room: "" });
     if (was) was.leave();
     setUrlRoom(null);
     hide();
@@ -1486,6 +1488,12 @@
     open,
     hostNow,
     joinNow,
+    currentRoom() {
+      if (!net || !opt) return null;
+      let rk = "";
+      try { rk = new URL(Arena.inviteUrl(net.code)).searchParams.get("rk") || ""; } catch (e) {}
+      return { game: opt.game, code: net.code, rk, playing: !!playing };
+    },
     toLobby() { if (net && net.isHost) { playing = false; net.setPhase("lobby"); opt.onLobby && opt.onLobby(ctx()); lobby(); } },
     leave() { if (net) end(""); },
     get net() { return net; }, get playing() { return playing; }, get me() { return me; },

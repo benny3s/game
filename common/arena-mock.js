@@ -39,7 +39,12 @@ window.ArenaMock = util => {
     const sync = () => post({ k: "room", game, code, meta, players }, true);
     const h = d => {
       if (d.game !== game) return;
-      if (d.k === "list?") { post({ k: "list!", game, to: d.from, row: { code, h: players[uid].name, n: seatedCount(players), w: watchCount(players), max: meta.max, ph: meta.phase, m: String(label(meta.cfg) || ""), t: meta.created, empty: false } }); return; }
+      if (d.k === "list?") {
+        const ps = Object.values(players).filter(x => x && !x.watch).map(x => String(x.name || "?").slice(0, 12)).slice(0, 8);
+        const ws = Object.values(players).filter(x => x && x.watch).map(x => String(x.name || "?").slice(0, 12)).slice(0, 4);
+        post({ k: "list!", game, to: d.from, row: { code, h: players[uid].name, n: seatedCount(players), w: watchCount(players), ps, ws, max: meta.max, ph: meta.phase, m: String(label(meta.cfg) || ""), t: meta.created, empty: false } });
+        return;
+      }
       if (d.code !== code) return;
       if (d.k === "join?") {
         // 이미 앉은 사람(새로 고침·다시 들어오기)은 꽉 차도 다시 앉음 (진짜 arena 처럼)
