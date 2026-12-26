@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070a14">
+<title>베니 네온 서바이버 — 5분 액션 로그라이트</title>
+<link rel="stylesheet" href="../common/cozy.css?v=17">
+<script src="../common/fit.js?v=1"></script>
+<script src="../common/backnav.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="sv-app">
+  <header class="bar sv-bar">
+    <a class="iconbtn sv-back" href="../" aria-label="게임 목록">‹</a>
+    <div class="mid">
+      <span class="lbl">⚔️ 베니 네온 서바이버</span>
+      <span class="t" id="barSub">5분 생존 도전 · WASD / 터치 조이스틱</span>
+    </div>
+    <div class="sv-bar-acts">
+      <button class="iconbtn sm" id="dailyBtn" type="button" aria-label="오늘의 시드" aria-pressed="false" title="오늘의 시드">📅</button>
+      <button class="iconbtn sm" id="pauseBtn" type="button" aria-label="일시정지" aria-pressed="false">⏸</button>
+      <button class="iconbtn sm" id="bgmBtn" type="button" data-icon-only="1" aria-label="배경음악" aria-pressed="true">🎵</button>
+      <button class="iconbtn sm" id="rulesBtn" type="button" aria-label="하는 법">📖</button>
+      <button class="iconbtn sm" id="rankBtn" type="button" aria-label="랭킹">🏆</button>
+    </div>
+  </header>
+
+  <div class="sv-hud">
+    <div class="sv-xp-track"><div class="sv-xp-fill" id="xpFill"></div></div>
+    <div class="sv-hud-row">
+      <span class="sv-pill lv" id="lvBadge">Lv.1</span>
+      <span class="sv-pill hp" id="hpBadge">❤️ 100 / 100</span>
+      <span class="sv-timer" id="timerBadge">00:00 / 05:00</span>
+      <span class="sv-pill kill" id="killBadge">💀 0</span>
+      <span class="sv-pill sc" id="scoreBadge">⚡ 0</span>
+    </div>
+    <div class="sv-weapons" id="weaponsBar"></div>
+    <div class="sv-boss-bar" id="bossBar" hidden>
+      <span id="bossName">👑 보스</span>
+      <div class="sv-boss-track"><div class="sv-boss-fill" id="bossFill"></div></div>
+    </div>
+  </div>
+
+  <div class="sv-stage-wrap">
+    <canvas id="arenaCanvas" width="800" height="560" aria-label="베니 네온 서바이버 아레나"></canvas>
+
+    <!-- 레벨업 3택 오버레이 -->
+    <div class="sv-overlay" id="levelModal" hidden>
+      <div class="sv-modal-card">
+        <div class="sv-modal-kicker">⚡ LEVEL UP!</div>
+        <h2 id="levelTitle">강화 1가지를 선택하세요 (키보드 1·2·3)</h2>
+        <div class="sv-choices" id="choiceList"></div>
+      </div>
+    </div>
+
+    <!-- 일시정지 오버레이 -->
+    <div class="sv-overlay" id="pauseModal" hidden>
+      <div class="sv-modal-card sm">
+        <h2>⏸ 일시정지</h2>
+        <p style="color:#94a3b8;font-size:13px">이동: WASD / 방향키 / 화면 아무 곳 터치 드래그</p>
+        <div class="sv-btn-row">
+          <button type="button" class="btn primary" id="resumeBtn">▶ 계속하기</button>
+          <button type="button" class="btn ghost" id="pauseRestartBtn">↺ 다시 시작</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 승리 / 패배 오버레이 -->
+    <div class="sv-overlay" id="endModal" hidden>
+      <div class="sv-modal-card sm">
+        <div class="sv-end-em" id="endEm">🏆</div>
+        <h2 id="endTitle">5분 생존 성공!</h2>
+        <p id="endStats" class="sv-end-stats"></p>
+        <div class="sv-btn-row">
+          <button type="button" class="btn primary" id="retryBtn">🔄 다시 도전</button>
+          <button type="button" class="btn ghost" id="endRankBtn">🏆 랭킹</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../common/gate.js?v=27"></script>
+<script src="../common/cozy.js?v=13"></script>
+<script src="../common/bgm.js?v=1"></script>
+<script src="../common/tutorial.js?v=2"></script>
+<script src="../common/me.js?v=20"></script>
+<script src="../common/rank.js?v=18"></script>
+<script src="../common/arena.js?v=19"></script>
+<script src="../common/social.js?v=2"></script>
+<script src="core.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body>
+</html>

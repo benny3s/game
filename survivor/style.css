@@ -1,0 +1,184 @@
+/* 베니 네온 서바이버 — 60fps 사이버 네온 아레나 */
+body {
+  background: #060914;
+  color: #e2e8f0;
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+.sv-app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sv-bar {
+  background: rgba(9, 13, 28, 0.92);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 0 0 14px 14px;
+}
+.sv-bar-acts { display: flex; align-items: center; gap: 5px; }
+.sv-back { text-decoration: none; }
+
+.sv-hud {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 13px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 7px;
+}
+.sv-xp-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.8);
+  overflow: hidden;
+}
+.sv-xp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #06b6d4, #a855f7);
+  transition: width .15s;
+}
+.sv-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sv-pill {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.sv-pill.lv { color: #c084fc; border-color: rgba(192, 132, 252, 0.45); }
+.sv-pill.hp { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+.sv-pill.kill { color: #fde047; }
+.sv-pill.sc { color: #38bdf8; }
+.sv-timer {
+  font-size: 16px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+.sv-weapons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sv-wchip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+.sv-boss-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fecaca;
+}
+.sv-boss-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.75);
+  overflow: hidden;
+  border: 1px solid rgba(244, 63, 94, 0.5);
+}
+.sv-boss-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #e11d48, #f97316);
+}
+
+.sv-stage-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid rgba(56, 189, 248, 0.32);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  background: #070b17;
+}
+#arenaCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 560;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sv-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  z-index: 20;
+}
+.sv-overlay[hidden] { display: none; }
+.sv-modal-card {
+  background: linear-gradient(160deg, #0f172a, #1e1b4b);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  border-radius: 18px;
+  padding: 18px;
+  width: 100%;
+  max-width: 620px;
+  text-align: center;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+.sv-modal-card.sm { max-width: 360px; }
+.sv-modal-kicker {
+  font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: #38bdf8; margin-bottom: 4px;
+}
+.sv-modal-card h2 { margin: 0 0 12px; font-size: 18px; color: #fff; }
+.sv-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.sv-choice {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(148, 163, 184, 0.32);
+  border-radius: 13px;
+  padding: 12px 10px;
+  color: #f8fafc;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.sv-choice:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
+  background: rgba(30, 58, 138, 0.45);
+}
+.sv-choice .em { font-size: 28px; }
+.sv-choice b { font-size: 14px; color: #fde047; }
+.sv-choice .lv-tag { font-size: 11px; color: #7dd3fc; font-weight: 800; }
+.sv-choice small { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+.sv-btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.sv-end-em { font-size: 46px; margin-bottom: 4px; }
+.sv-end-stats { font-size: 14px; color: #cbd5e1; line-height: 1.6; }
+
+@media (max-width: 680px) {
+  .sv-choices { grid-template-columns: 1fr; }
+  .sv-choice { flex-direction: row; align-items: center; gap: 10px; }
+}
