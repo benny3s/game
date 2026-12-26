@@ -63,7 +63,10 @@
   ];
 
   const EXT_SHOWCASE = [
-    { title: "🚀 OpenAI Developers Showcase (공식)", desc: "LINEA GT · Void Explorer · Abyss · Métro Paris · Parkbound", url: "https://developers.openai.com/showcase" },
+    { title: "🌐 베니 AI · 외부 명작 컬렉션 허브 (34종 검증 링크)", desc: "OpenAI Astra 16종 · 스마트대디 · 에용.zip · MIT 웹게임 전체 보기", url: "../showcase/" },
+    { title: "🚀 OpenAI Developers Showcase Games (공식 36종)", desc: "LINEA GT · Parkbound · Void Explorer · Abyss · Métro Paris · Slopwater", url: "https://developers.openai.com/showcase/games" },
+    { title: "📺 스마트대디 (@SmartDaddyAI) · 에용.zip 강남역 게임", desc: "한국 AI 바이브코딩 유튜버 채널 및 라이브 웹게임", url: "https://aeyongzip.github.io/lab/gangnam/" },
+    { title: "🎰 Games Hub — MIT 오픈소스 브라우저 게임 140+종", desc: "Phaser · Three.js · 순수 JS 오픈소스 미니게임 라이브 허브", url: "https://sausi-7.github.io/games/" },
     { title: "📦 awesome-gpt-6.3-astra-games (GitHub)", desc: "Apex Grid · Tailfin · Aftershock · Sunwind 등 프롬프트·링크 모음", url: "https://github.com/JackChen-me/awesome-gpt-6.3-astra-games" },
     { title: "🧭 awesome-6.3astra (GitHub)", desc: "GPT-6.3 Astra 3D 데모 · 단일 HTML 게임 · 시뮬레이터 카탈로그", url: "https://github.com/dataelement/awesome-6.3astra" },
   ];

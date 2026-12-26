@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1220">
+<title>AI · 외부 명작 컬렉션 — Benny Arcade</title>
+<link rel="stylesheet" href="../common/cozy.css?v=17">
+<script src="../common/fit.js?v=1"></script>
+<script src="../common/backnav.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap sc-wrap">
+  <header class="top sc-top">
+    <div class="sc-brand">
+      <h1><span aria-hidden="true">🌐</span> AI · 외부 명작 컬렉션</h1>
+      <p class="sc-sub">OpenAI GPT-6.3 Astra 공식 데모 · 한국 AI 크리에이터(스마트대디 · 에용.zip) · MIT 오픈소스 라이브 웹게임 큐레이션</p>
+    </div>
+    <div class="sc-top-acts">
+      <a class="btn ghost" href="../pc/?g=showcase" id="pcHubBtn" hidden>🖥️ 이 PC 런처</a>
+      <a class="btn" href="../">← 게임 목록</a>
+    </div>
+  </header>
+
+  <section class="sc-toolbar card">
+    <div class="sc-tabs" id="catTabs" role="tablist" aria-label="카테고리 필터"></div>
+    <div class="sc-controls">
+      <input type="search" id="searchInput" class="sc-search" placeholder="게임 이름·장르·제작자 검색 (예: Astra, 레이싱, 스마트대디, MIT)..." autocomplete="off">
+      <button type="button" class="btn ghost sc-filter-btn" id="favOnlyBtn" aria-pressed="false">⭐ 즐겨찾기만</button>
+      <button type="button" class="btn ghost sc-filter-btn" id="reviewBtn" aria-pressed="false">📋 내 검토 요약</button>
+    </div>
+    <div class="sc-meta-bar">
+      <span id="countLabel">총 0개 항목</span>
+      <span class="sc-policy">※ 외부 비-MIT 작품은 원본 코드를 복제하지 않고 검증된 공식 라이브 링크로만 연결합니다.</span>
+    </div>
+  </section>
+
+  <section id="reviewPanel" class="card sc-review-panel" hidden>
+    <div class="sc-review-hd">
+      <b>📋 베니 님 검토 메모 요약 (이 브라우저 자동 저장)</b>
+      <div class="sc-review-acts">
+        <button type="button" class="btn ghost sm" id="copyReviewBtn">📋 텍스트 복사</button>
+        <button type="button" class="btn ghost sm" id="closeReviewBtn">닫기</button>
+      </div>
+    </div>
+    <div id="reviewBody" class="sc-review-body"></div>
+  </section>
+
+  <main class="sc-grid" id="cardGrid" aria-live="polite"></main>
+  <div class="sc-empty card" id="emptyState" hidden>
+    <p>조건에 맞는 외부 게임이 없어요. 검색어를 지우거나 다른 탭을 눌러 보세요.</p>
+  </div>
+</div>
+
+<script src="../common/gate.js?v=27"></script>
+<script src="../common/cozy.js?v=13"></script>
+<script src="../common/me.js?v=20"></script>
+<script src="../common/arena.js?v=19"></script>
+<script src="../common/social.js?v=2"></script>
+<script src="catalog.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body>
+</html>
