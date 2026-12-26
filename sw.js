@@ -1,7 +1,7 @@
 /* 베니 아케이드 — 오프라인(비행기 모드) 지원 Service Worker
    · 온라인일 때는 항상 서버에서 최신 파일을 먼저 받고(Network-first) 캐시를 갱신해 배포가 밀리지 않게 함
    · 비행기 모드·통신 음영 지역 등 오프라인일 때는 캐시된 화면·퍼즐 은행으로 즉시 열림 */
-const CACHE = "benny-arcade-v47";
+const CACHE = "benny-arcade-v48";
 const CORE = [
   "./",
   "./index.html",
@@ -87,14 +87,22 @@ const CORE = [
   "./brain/index.html",
   "./brain/style.css",
   "./brain/core.js",
+  "./brain/logic-puzzles.js",
+  "./brain/logic-ui.js",
   "./brain/tutorial.js",
   "./brain/main.js",
   "./escape/",
   "./escape/index.html",
   "./escape/style.css",
   "./escape/core.js",
+  "./escape/ep2-core.js",
+  "./escape/ep2-ui.js",
   "./escape/tutorial.js",
   "./escape/main.js",
+  "./escape/assets/ep2_north.jpg",
+  "./escape/assets/ep2_east.jpg",
+  "./escape/assets/ep2_south.jpg",
+  "./escape/assets/ep2_west.jpg",
   "./escape/assets/wall_north.jpg",
   "./escape/assets/wall_north_fixed.jpg",
   "./escape/assets/wall_east.jpg",
@@ -134,6 +142,8 @@ const CORE = [
   "./chess/core.js",
   "./chess/index.html",
   "./chess/main.js",
+  "./chess/puzzles.js",
+  "./chess/puzzles-ui.js",
   "./chess/read.js",
   "./chess/style.css",
   "./cube/",
