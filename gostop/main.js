@@ -647,7 +647,9 @@
     // 방장: 지금 판 상태를 그대로 보냄 (자리 = uid 순서). 판이 아직 안 열렸으면 친구가 조금 뒤 다시 물음
     const sendSnap = uid => {
       if (!ses.S || !ses.alive || ses.subThinking) return;    // AI 가 대신 두는 중이면 조금 뒤 (손님이 다시 물음)
-      net.send(uid, { t: '_snap', j: JSON.stringify(roundPack(ses)) }, true);
+      // 방장이 이미 받아 돌린(아직 두기 전인) 수도 같이 보냄 — 늦게 온 사람이 듣기 전에 지나간 'act' 는 다시 안 오기 때문
+      const pend = [...ses.acts].filter(([k]) => k >= ses.seq);
+      net.send(uid, { t: '_snap', j: JSON.stringify(Object.assign(roundPack(ses), { acts: pend })) }, true);
     };
     if (role === 'host') {
       ON('msg', (uid, m) => pushAct(m, uid));
@@ -796,6 +798,7 @@
       return { ctrl: i === idx ? 'me' : 'remote', tier: null, name, em: i === idx ? '나' : AVS[i % AVS.length], uid: u, sub: !!(d.subs && d.subs[i]) };
     });
     ses.cfg.me = idx; ses.cfg.N = d.uids.length; ses.seq = d.seq;
+    if (Array.isArray(d.acts)) for (const [k, a] of d.acts) if (k >= d.seq && !ses.acts.has(k)) ses.acts.set(k, a);   // 묶음에 딸려 온 앞선 수
     if (d.score) ses.score = { w: d.score.w || [], l: d.score.l || [] };
     if (d.rel) ses.rel = d.rel;
     return d.S;
