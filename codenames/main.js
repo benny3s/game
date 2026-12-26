@@ -113,9 +113,8 @@
       if (G.st.phase === 'clue') {
         const clue = C.aiClue(G.st, G.st.turn);
         const nm = G.st.turn === 'R' ? '레드 AI 팀장' : '블루 AI 팀장';
-        C.submitClue(G.st, clue.word, clue.count, nm);
-        sfx('good');
-        onStateChanged();
+        const res = C.submitClue(G.st, clue.word, clue.count, nm);
+        if (res.ok) { sfx('good'); onStateChanged(); }
       } else if (G.st.phase === 'guess') {
         const dec = C.aiGuess(G.st, G.st.turn);
         const nm = G.st.turn === 'R' ? '레드 AI 요원' : '블루 AI 요원';
@@ -339,8 +338,12 @@
       popReaction(em, nm);
       if (G.online && G.net) {
         try {
-          if (G.isHost) G.net.broadcast({ t: 'react', em, n: nm }, false);
-          else G.net.send({ t: 'react', em, n: nm }, false);
+          if (G.isHost) {
+            addChat(nm, `${em} 리액션!`, getMyRole().team);
+            G.net.broadcast({ t: 'react', em, n: nm, from: G.myId }, false);
+          } else {
+            G.net.send({ t: 'react', em, n: nm }, false);
+          }
         } catch (_) {}
       } else {
         addChat(nm, `${em} 리액션!`, getMyRole().team);
@@ -447,7 +450,7 @@
             const nm = G.names[uid] || m.n || '참가자';
             popReaction(m.em, nm);
             addChat(nm, `${m.em} 리액션!`);
-            try { G.net.broadcast({ t: 'react', em: m.em, n: nm }, false); } catch (_) {}
+            try { G.net.broadcast({ t: 'react', em: m.em, n: nm, from: uid }, false); } catch (_) {}
             return;
           }
           const r = G.roles[uid];
@@ -481,7 +484,7 @@
         ON('msg', m => {
           if (!m || !G) return;
           if (m.t === 'react' && ALLOWED_REACT.has(m.em)) {
-            popReaction(m.em, m.n || '참가자');
+            if (m.from !== G.myId) popReaction(m.em, m.n || '참가자');
             addChat(m.n || '참가자', `${m.em} 리액션!`);
             return;
           }

@@ -99,6 +99,11 @@ test('Custom word pack mixes custom words safely and pads to 25', () => {
   assert(ws.has('베니') && ws.has('지민') && ws.has('치맥') && ws.has('제주도'));
   const clue = C.aiClue(st, st.turn);
   assert(clue.word && clue.count >= 1);
+  // 폴백 단어('작전','연결' 등)가 커스텀 보드에 전부 있어도 유효한 힌트를 생성해야 함
+  const clashWords = ['연결','신호','힌트','단서','요원','암호','작전','지령','비밀','열쇠','방향','목표','테스트1','테스트2','테스트3','테스트4','테스트5','테스트6','테스트7','테스트8','테스트9','테스트10','테스트11','테스트12','테스트13'];
+  const st2 = C.createGame({ seed: 505, customWords: clashWords });
+  const c2 = C.aiClue(st2, st2.turn);
+  assert.strictEqual(C.validateClue(st2, c2.word, c2.count).ok, true, 'fallback clue must pass validateClue: ' + c2.word);
 });
 
 console.log(`\nCodenames selftest: ${pass}/${pass + fail} passed`);

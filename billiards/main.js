@@ -1518,15 +1518,22 @@
       ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = sp.col;
       ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1.5, 3.2 * al), 0, TAU); ctx.fill(); ctx.restore();
     }
-    // 3쿠션 실시간 쿠션 카운터 배지
+    // 3쿠션 실시간 쿠션 카운터 배지 (구형 사파리/WebView 호환 arcTo 사용)
     if (a && s.mode === '3c' && a.cushCount > 0) {
       ctx.save();
       const bx = V.V.w / 2, by = Math.max(24, (V.V.felt ? V.V.felt[1] : 24) + 18);
       const txt = a.cushCount >= 3 ? `🔥 ${a.cushCount} 쿠션!` : `💥 ${a.cushCount} 쿠션`;
       ctx.font = '800 13px system-ui, sans-serif';
-      const tw = ctx.measureText(txt).width + 20;
+      const tw = ctx.measureText(txt).width + 20, rx = bx - tw / 2, ry = by - 13, rh = 26, rr = 13;
       ctx.fillStyle = a.cushCount >= 3 ? 'rgba(245,158,11,.92)' : 'rgba(15,23,42,.82)';
-      ctx.beginPath(); ctx.roundRect(bx - tw / 2, by - 13, tw, 26, 13); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(rx + rr, ry);
+      ctx.arcTo(rx + tw, ry, rx + tw, ry + rh, rr);
+      ctx.arcTo(rx + tw, ry + rh, rx, ry + rh, rr);
+      ctx.arcTo(rx, ry + rh, rx, ry, rr);
+      ctx.arcTo(rx, ry, rx + tw, ry, rr);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = a.cushCount >= 3 ? '#1e1b4b' : '#7dd3fc';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx, by);
       ctx.restore();

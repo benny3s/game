@@ -411,12 +411,16 @@
     if (candidates.length && !candidates[0].assassin) {
       return { word: candidates[0].word, count: candidates[0].count };
     }
-    // 안전한 폴백: 우리 팀 첫 단어의 고유 태그/초성 아닌 일반 연상어
-    const fallbackTags = ['연결', '신호', '힌트', '단서', '요원', '암호'];
+    // 안전한 폴백: 커스텀 단어팩에 폴백 단어가 겹치더라도 validateClue 통과 보장
+    const fallbackTags = ['연결', '신호', '힌트', '단서', '요원', '암호', '작전', '지령', '비밀', '열쇠', '방향', '목표'];
     for (const fb of fallbackTags) {
       if (!usedClues.has(fb) && validateClue(st, fb, 1).ok) return { word: fb, count: 1 };
     }
-    return { word: '작전', count: 1 };
+    for (let k = 1; k <= 50; k++) {
+      const w = `코드${k}`;
+      if (!usedClues.has(w) && validateClue(st, w, 1).ok) return { word: w, count: 1 };
+    }
+    return { word: '알파', count: 1 };
   }
 
   // ── 스마트 AI 요원: 현재 힌트 단어와 태그 유사도 높은 미공개 카드 선택 ──
