@@ -39,6 +39,10 @@ const rDup = BC.submitGuess(st);
 assert.strictEqual(rDup.kind, "duplicate");
 assert.strictEqual(st.mistakesLeft, 3);
 
+// 힌트 & 공유 이모지 문자열 검증
+const hint = BC.getHint(st);
+assert.ok(hint && hint.title && hint.sampleWord);
+
 // 4그룹 모두 정확히 풀기 → won
 BC.deselectAll(st);
 for (const g of st.groups) {
@@ -48,5 +52,8 @@ for (const g of st.groups) {
 }
 assert.strictEqual(st.status, "won");
 assert.strictEqual(st.remaining.length, 0);
+assert.strictEqual(BC.getHint(st), null);
+const share = BC.getShareText(st);
+assert.ok(share.includes("🟨🟨🟨🟨") && share.includes("🟪🟪🟪🟪"), "Share text must include tier emoji rows");
 
-console.log(`PASS brain connections selftest (${BC.PUZZLES.length} puzzles x 16 unique words, one_away, dup-guard, win)`);
+console.log(`PASS brain connections selftest (${BC.PUZZLES.length} puzzles x 16 unique words, one_away, dup-guard, hint, share, win)`);

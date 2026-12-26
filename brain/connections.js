@@ -277,6 +277,7 @@
       mistakesLeft: 4,
       maxMistakes: 4,
       triedKeys: [],
+      guessLog: [],
       status: "play", // 'play' | 'won' | 'lost'
       _rng: rng,
     };
@@ -315,6 +316,13 @@
     }
     st.triedKeys.push(key);
 
+    // 각 선택 단어의 실제 티어 이모지 기록 (NYT 스타일 공유용)
+    const rowEmojis = st.selected.map(w => {
+      const owner = st.groups.find(g => g.words.includes(w));
+      return owner ? owner.meta.em : "⬜";
+    });
+    st.guessLog.push(rowEmojis);
+
     const selSet = new Set(st.selected);
     const unsolved = st.groups.filter(g => !st.solved.some(s => s.tier === g.tier));
     let bestOverlap = 0;
@@ -350,6 +358,21 @@
     return { ok: false, kind: "miss", msg: "아쉽지만 이 4개는 같은 묶음이 아니에요." };
   }
 
+  function getHint(st) {
+    if (!st || st.status !== "play") return null;
+    const unsolved = st.groups.filter(g => !st.solved.some(s => s.tier === g.tier));
+    if (!unsolved.length) return null;
+    const target = unsolved[0]; // 가장 쉬운 미해결 그룹 1개 안내
+    return { tier: target.tier, em: target.meta.em, title: target.title, sampleWord: target.words[0] };
+  }
+
+  function getShareText(st) {
+    if (!st) return "";
+    const statusTxt = st.status === "won" ? `클리어! (남은 기회 ${st.mistakesLeft}/${st.maxMistakes})` : "도전 기록";
+    const grid = (st.guessLog || []).map(row => row.join("")).join("\n");
+    return `🔗 베니 4×4 연상 #${st.id} · ${st.title}\n${statusTxt}\n${grid}`.trim();
+  }
+
   const api = {
     TIER_META,
     PUZZLES,
@@ -359,6 +382,8 @@
     deselectAll,
     shuffleRemaining,
     submitGuess,
+    getHint,
+    getShareText,
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;

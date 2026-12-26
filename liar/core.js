@@ -462,6 +462,22 @@
     return true;
   }
 
+  // 스파이폴 전용: 스파이가 힌트/투표 중 장소를 확신하면 즉시 지목해 승부 결정!
+  function submitEarlySpyGuess(st, idx, locationName) {
+    if (!st || st.mode !== "spyfall") return false;
+    if (st.phase !== "clue" && st.phase !== "vote") return false;
+    if (idx !== st.liarIdx) return false;
+    const clean = String(locationName || "").trim();
+    if (!SPYFALL_LOCATIONS.some(l => l.name === clean)) return false;
+    st.liarGuess = clean;
+    if (clean === st.secretWord) {
+      finishGame(st, "liar", `⚡ 스파이가 비밀 장소 '${st.secretWord}'을(를) 즉시 간파해 대역전승했어요!`);
+    } else {
+      finishGame(st, "citizens", `⚡ 스파이의 즉시 장소 지목('${clean}')이 빗나가 시민들이 승리했어요!`);
+    }
+    return true;
+  }
+
   function finishGame(st, winner, reason) {
     st.phase = "result";
     st.winner = winner;
@@ -749,6 +765,7 @@
     submitClue,
     submitVote,
     submitLiarGuess,
+    submitEarlySpyGuess,
     publicView,
     pickAiClue,
     pickAiVote,

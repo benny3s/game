@@ -516,6 +516,8 @@
       if (L.submitVote(st, actorIdx, Number(act.target))) commitHostState(prev);
     } else if (act.t === "guess") {
       if (L.submitLiarGuess(st, actorIdx, act.word)) commitHostState(prev);
+    } else if (act.t === "early_spy_guess") {
+      if (L.submitEarlySpyGuess(st, actorIdx, act.word)) commitHostState(prev);
     }
   }
 
@@ -557,6 +559,23 @@
           return `<div class="lr-clue"><b>${esc(p ? p.name : "?")}</b><span>${esc(c.text)}</span><em>${c.round}바퀴</em></div>`;
         }).join("")}</div>`
       : `<p>아직 등록된 힌트가 없어요.</p>`;
+
+    // 스파이폴 16개 장소 공개 참고표 (TV·시민·스파이 모두 안전하게 공유) + 스파이 전용 즉시 지목
+    const spyRefHtml = v.mode === "spyfall" && (v.phase === "clue" || v.phase === "vote") ? `
+      <details style="margin-top:8px;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.55);border:1px solid rgba(56,189,248,.28);text-align:left">
+        <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#7dd3fc">🗺️ 스파이폴 16개 전체 장소 목록 보기 (참고용)</summary>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+          ${L.SPYFALL_LOCATIONS.map(loc => `<span style="padding:4px 8px;border-radius:8px;background:rgba(30,41,59,.85);border:1px solid rgba(148,163,184,.25);font-size:12px;color:#e2e8f0">${esc(loc.name)}</span>`).join("")}
+        </div>
+      </details>
+      ${!isSpec && v.myRole === "liar" ? `
+      <details style="margin-top:6px;padding:8px 10px;border-radius:11px;background:rgba(127,29,29,.28);border:1px solid rgba(248,113,113,.45);text-align:left">
+        <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#fca5a5">⚡ 스파이 즉시 장소 지목 (맞히면 바로 승리 · 틀리면 즉패!)</summary>
+        <div class="lr-guess-grid" style="margin-top:8px">
+          ${L.SPYFALL_LOCATIONS.map(loc => `<button type="button" class="btn" data-early-spy="${esc(loc.name)}">${esc(loc.name)}</button>`).join("")}
+        </div>
+      </details>` : ""}
+    ` : "";
 
     if (v.phase === "reveal") {
       if (isSpec) {
@@ -608,6 +627,7 @@
               <div class="lr-chips">${chips.map(h => `<button type="button" class="lr-chip" data-h="${esc(h)}">${esc(h)}</button>`).join("")}</div>
               <button type="submit" class="btn primary big">힌트 제출</button>
             </form>` : ""}
+          ${spyRefHtml}
         </div>`;
       if (myTurn) {
         const form = body.querySelector("#clueForm");
@@ -631,6 +651,7 @@
           ${!isSpec && !voted ? `<div class="lr-votes">
             ${v.players.filter(p => p.idx !== v.myIdx).map(p => `<button type="button" class="btn" data-vote="${p.idx}">👉 ${esc(p.name)}</button>`).join("")}
           </div>` : playersGrid}
+          ${spyRefHtml}
         </div>`;
       body.querySelectorAll("[data-vote]").forEach(b => {
         b.onclick = () => { sfx("place"); sendAction({ t: "vote", target: Number(b.dataset.vote) }); };
@@ -703,6 +724,13 @@
       const homeB = body.querySelector("#homeBtn");
       if (homeB) homeB.onclick = () => exitToMenu();
     }
+
+    body.querySelectorAll("[data-early-spy]").forEach(b => {
+      b.onclick = () => {
+        sfx("tap");
+        sendAction({ t: "early_spy_guess", word: b.dataset.earlySpy });
+      };
+    });
 
     updateCoach();
   }

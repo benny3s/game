@@ -54,7 +54,10 @@
 
   function renderGrid() {
     const items = visibleItems();
-    $("countLabel").textContent = `표시 ${items.length}개 · 즐겨찾기 ${favs.size}개 · 검토 표시 ${Object.keys(reviews).length}개`;
+    const totalAll = CAT.ITEMS.filter(it => it.cat !== "local" || isAdmin).length;
+    const revDone = Object.keys(reviews).length;
+    $("countLabel").textContent = `표시 ${items.length}개 · 즐겨찾기 ${favs.size}개 · 검토 표시 ${revDone}개`;
+    if ($("revProgressPill")) $("revProgressPill").textContent = `검토 진행: ${revDone} / ${totalAll}`;
     $("emptyState").hidden = items.length > 0;
     $("cardGrid").innerHTML = items.map(it => {
       const isFav = favs.has(it.id);

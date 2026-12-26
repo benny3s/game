@@ -193,6 +193,22 @@ ok('spyfall mode assigns 16 locations, unique jobs per citizen, and keeps TV zer
   const tvRes = L.publicView(st, -1);
   assert.strictEqual(tvRes.secretWord, st.secretWord);
   assert.ok(tvRes.jobs && Object.keys(tvRes.jobs).length === 4);
+
+  // Early Spy Guess (hit & miss & non-spy rejection)
+  const spHit = L.createGame({ players: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], mode: 'spyfall', seed: 303 });
+  for (let i = 0; i < 3; i++) L.markReady(spHit, i);
+  const nonSpy = (spHit.liarIdx + 1) % 3;
+  assert.strictEqual(L.submitEarlySpyGuess(spHit, nonSpy, spHit.secretWord), false, 'citizen cannot early spy guess');
+  assert.strictEqual(L.submitEarlySpyGuess(spHit, spHit.liarIdx, spHit.secretWord), true);
+  assert.strictEqual(spHit.phase, 'result');
+  assert.strictEqual(spHit.winner, 'liar');
+
+  const spMiss = L.createGame({ players: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], mode: 'spyfall', seed: 304 });
+  for (let i = 0; i < 3; i++) L.markReady(spMiss, i);
+  const wrongLoc = L.SPYFALL_LOCATIONS.find(l => l.name !== spMiss.secretWord).name;
+  assert.strictEqual(L.submitEarlySpyGuess(spMiss, spMiss.liarIdx, wrongLoc), true);
+  assert.strictEqual(spMiss.phase, 'result');
+  assert.strictEqual(spMiss.winner, 'citizens');
 });
 
 console.log(`\nliar selftest: ${pass}/${pass} passed`);
