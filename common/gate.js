@@ -226,7 +226,7 @@ const Gate = (() => {
     if (typeof document !== "undefined" && document.querySelector('script[src*="social.js"]')) { socialLoaded = true; return; }
     if (!(state.isAdmin || state.allowed || (IS_LOCAL && IS_MOCK))) return;
     socialLoaded = true;
-    loadScript(GATE_BASE + "social.js?v=1").catch(() => { socialLoaded = false; });
+    loadScript(GATE_BASE + "social.js?v=2").catch(() => { socialLoaded = false; });
   }
   function setActivity(p = {}) {
     const nextAct = String((p && p.act) || (IS_PORTAL ? "portal" : "lobby")).slice(0, 20);
@@ -279,9 +279,9 @@ const Gate = (() => {
           ensureSocialScript();
           if (!onlineRef) {
             onlineRef = db().ref("arcade_online/" + user.uid);
-            onlineRef.onDisconnect().remove().catch(() => {});
+            onlineRef.onDisconnect().update({ online: false, t: TS() }).catch(() => {});
           }
-          const oPay = { name: name || "친구", game: gId, t: TS(), act: curAct };
+          const oPay = { name: name || "친구", game: gId, t: TS(), act: curAct, online: true };
           if (curRoom) oPay.room = curRoom;
           if (state.isAdmin) oPay.admin = true;
           onlineRef.set(oPay).catch(() => {});
@@ -298,7 +298,7 @@ const Gate = (() => {
   // 계정이 바뀌면(switchUser) 예전 uid 자리 기록을 멈춤 → 다음 startPresence 가 새 uid 로 (예전 자리는 권한이 없어 오류만 남)
   function stopPresence() {
     if (presenceRef) { try { presenceRef.onDisconnect().cancel().catch(() => {}); } catch (e) {} }
-    if (onlineRef) { try { onlineRef.onDisconnect().cancel().catch(() => {}); onlineRef.remove().catch(() => {}); } catch (e) {} }
+    if (onlineRef) { try { onlineRef.onDisconnect().cancel().catch(() => {}); onlineRef.update({ online: false, t: TS() }).catch(() => {}); } catch (e) {} }
     clearInterval(presenceT); presenceT = null;
     presenceOn = false; presencePut = null; presenceSig = ""; presenceRef = null; onlineRef = null;
   }

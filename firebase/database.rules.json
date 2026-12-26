@@ -667,6 +667,9 @@
         "admin": {
           ".validate": "newData.isBoolean() && auth.token.admin === 1"
         },
+        "online": {
+          ".validate": "newData.isBoolean()"
+        },
         "$other": {
           ".validate": false
         }

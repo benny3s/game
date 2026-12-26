@@ -1466,8 +1466,13 @@
 
   async function open(o) {
     if (!(await prepare(o))) return;
+    const sp = new URLSearchParams(location.search);
     const code = Arena.roomFromUrl();
-    if (code) doJoin(code, undefined, Arena.watchFromUrl && Arena.watchFromUrl()); else home();
+    if (code) doJoin(code, undefined, Arena.watchFromUrl && Arena.watchFromUrl());
+    else if (sp.get("room") === "host" && sp.get("watch") === "1") {
+      draft = { title: "", pw: "", watch: true };
+      tryHost();
+    } else home();
   }
 
   async function hostNow(o, hostOpt = {}) {
