@@ -16,6 +16,7 @@
   const GAME_META = {
     liar: { emoji: "🕵️", name: "베니 라이어" },
     codenames: { emoji: "🔤", name: "베니 코드네임" },
+    wavelength: { emoji: "🌊", name: "베니 웨이브랭스" },
     kua: { emoji: "💦", name: "베니 크아" },
     gostop: { emoji: "🎴", name: "고스톱·맞고" },
     seotda: { emoji: "🔥", name: "정통 섯다" },
