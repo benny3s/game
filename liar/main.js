@@ -15,6 +15,7 @@
   let st = null;
   let view = null;
   let revealOpen = false;
+  let spyRefOpen = false;
   let aiTimer = null;
   let coachOn = false;
   let coachUI = null;
@@ -562,7 +563,7 @@
 
     // 스파이폴 16개 장소 공개 참고표 (TV·시민·스파이 모두 안전하게 공유) + 스파이 전용 즉시 지목
     const spyRefHtml = v.mode === "spyfall" && (v.phase === "clue" || v.phase === "vote") ? `
-      <details style="margin-top:8px;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.55);border:1px solid rgba(56,189,248,.28);text-align:left">
+      <details id="lrSpyRefDet" ${spyRefOpen ? "open" : ""} style="margin-top:8px;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.55);border:1px solid rgba(56,189,248,.28);text-align:left">
         <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#7dd3fc">🗺️ 스파이폴 16개 전체 장소 목록 보기 (참고용)</summary>
         <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
           ${L.SPYFALL_LOCATIONS.map(loc => `<span style="padding:4px 8px;border-radius:8px;background:rgba(30,41,59,.85);border:1px solid rgba(148,163,184,.25);font-size:12px;color:#e2e8f0">${esc(loc.name)}</span>`).join("")}
@@ -724,6 +725,9 @@
       const homeB = body.querySelector("#homeBtn");
       if (homeB) homeB.onclick = () => exitToMenu();
     }
+
+    const refDet = body.querySelector("#lrSpyRefDet");
+    if (refDet) refDet.addEventListener("toggle", () => { spyRefOpen = refDet.open; });
 
     body.querySelectorAll("[data-early-spy]").forEach(b => {
       b.onclick = () => {

@@ -72,9 +72,9 @@
       const p2 = degToXY(d, R - (major ? 12 : 6));
       html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="rgba(148,163,184,${major ? ".55" : ".25"})" stroke-width="${major ? 2 : 1}"/>`;
     }
-    for (const [deg, lbl] of [[0, "0%"], [45, "25%"], [90, "50%"], [135, "75%"], [180, "100%"]]) {
-      const lp = degToXY(deg, R + 15);
-      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 3).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="800">${lbl}</text>`;
+    for (const [deg, lbl, anchor, dx] of [[0, "0%", "end", -5], [45, "25%", "middle", 0], [90, "50%", "middle", 0], [135, "75%", "middle", 0], [180, "100%", "start", 5]]) {
+      const lp = degToXY(deg, R + 13);
+      html += `<text x="${(lp.x + dx).toFixed(1)}" y="${(lp.y + 3).toFixed(1)}" text-anchor="${anchor}" fill="#94a3b8" font-size="10.5" font-weight="800">${lbl}</text>`;
     }
     g.innerHTML = html;
   })();

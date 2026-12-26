@@ -311,6 +311,7 @@ button { font: inherit; cursor: pointer; }
 }
 .lib-tag.same { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
 .lib-tag.cast { color: #7dd3fc; background: rgba(56, 189, 248, 0.14); }
+.lib-tag.newb { color: #fde047; background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(251, 191, 36, 0.5); }
 
 /* ── 중앙 상단: 실시간 열린 방 스트립 ── */
 .rooms-strip {
@@ -1007,6 +1008,7 @@ dialog#hostModal input {
     <div class="lib-filters">
       <div class="chip-row" id="sitTabs" role="group" aria-label="플레이 방식">
         <button class="f-chip active" type="button" data-sit="all" aria-pressed="true">전체</button>
+        <button class="f-chip" type="button" data-sit="new" aria-pressed="false">✨ 신작·업뎃</button>
         <button class="f-chip" type="button" data-sit="tv_same" aria-pressed="false">📺 TV 1대</button>
         <button class="f-chip" type="button" data-sit="tv_cast" aria-pressed="false">📱 폰+TV</button>
         <button class="f-chip" type="button" data-sit="solo" aria-pressed="false">🧍 혼자</button>
@@ -1403,14 +1405,18 @@ dialog#hostModal input {
     return map;
   }
 
+  const NEW_GAME_IDS = new Set(["party", "wavelength", "suika", "joker", "survivor", "showcase"]);
+  const UPDATED_GAME_IDS = new Set(["party", "wavelength", "suika", "joker", "survivor", "showcase", "brain", "liar"]);
+
   function filteredGames() {
     const list = games.filter(g => {
       const grp = GROUP_OF[g.id] || g.category;
+      if (activeSit === "new" && !UPDATED_GAME_IDS.has(g.id)) return false;
       if (activeSit === "tv_same" && g.tv !== "same" && g.tv !== "both") return false;
       if (activeSit === "tv_cast" && g.tv !== "cast" && g.tv !== "both") return false;
       if (activeSit === "solo" && !isSoloFriendly(g)) return false;
       if (activeSit === "pc" && grp !== "pc") return false;
-      if (activeSit !== "pc" && activeGenre !== "all" && grp !== activeGenre) return false;
+      if (activeSit !== "pc" && activeSit !== "new" && activeGenre !== "all" && grp !== activeGenre) return false;
       if (searchQ) {
         const hay = `${g.name} ${g.subtitle || ""} ${SIMPLE_DESC[g.id] || ""} ${(g.tags || []).join(" ")}`.toLowerCase();
         if (!hay.includes(searchQ)) return false;
@@ -1437,7 +1443,9 @@ dialog#hostModal input {
       const st = readStat(g.id);
       const pill = liveN
         ? `<span class="lib-tag live">🟢 ${liveN}방</span>`
-        : `<span class="lib-tag ${tm.cls}">${tm.short}</span>`;
+        : NEW_GAME_IDS.has(g.id)
+          ? `<span class="lib-tag newb">✨NEW</span>`
+          : `<span class="lib-tag ${tm.cls}">${tm.short}</span>`;
       return `<button type="button" class="lib-row${active ? " active" : ""}" role="option" aria-selected="${active}" data-gid="${escH(g.id)}">
         <span class="lib-em">${g.emoji || "🎮"}</span>
         <span class="lib-tx">
@@ -1634,7 +1642,7 @@ dialog#hostModal input {
       x.setAttribute("aria-pressed", String(on));
     });
     activeSit = b.dataset.sit || "all";
-    $("genreTabs").hidden = activeSit === "pc";
+    $("genreTabs").hidden = activeSit === "pc" || activeSit === "new";
     renderLibList();
     renderHero();
   });
