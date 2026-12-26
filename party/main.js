@@ -135,7 +135,7 @@ function startBoardGame(opts = {}) {
   st = P.createGame({ players, maxTurns: tCnt, seed: opts.seed });
   $("setupModal").hidden = true;
   switchMode("board");
-  if (world) world.syncBoard(st);
+  if (world) world.syncBoard(st, true);
   renderBoard();
   scheduleAi();
   try { if (window.Gate && Gate.setActivity) Gate.setActivity({ act: "solo", room: "" }); } catch (e) {}
@@ -313,8 +313,25 @@ function renderBoard() {
   }
 }
 
+const dicePopEl = document.createElement("div");
+dicePopEl.className = "pt-dice-pop";
+document.body.appendChild(dicePopEl);
+let dicePopTimer = 0;
+function showDicePop(label) {
+  dicePopEl.textContent = label;
+  dicePopEl.classList.add("show");
+  clearTimeout(dicePopTimer);
+  dicePopTimer = setTimeout(() => dicePopEl.classList.remove("show"), 950);
+}
+
 function doRoll(customVal) {
-  P.rollDice(st, customVal);
+  const res = P.rollDice(st, customVal);
+  if (res && res.ok) {
+    const label = res.rolls && res.rolls.length > 1
+      ? `🎲 ${res.rolls.join(" + ")} = ${res.total}!`
+      : `🎲 ${res.total}!`;
+    showDicePop(label);
+  }
   sfx("good");
   if (world) world.syncBoard(st);
   renderBoard();
@@ -335,21 +352,35 @@ function scheduleAi() {
   }, 680);
 }
 
-// ── 미니게임 모달 실행 ──
+// ── 미니게임 모달 실행 (1P~4P 한 화면 핫시트 전원 순차 플레이 지원!) ──
 let mgModalActive = false;
 function openMinigameModal() {
   if (mgModalActive || !st || !st.currentMinigame) return;
   mgModalActive = true;
   const mg = st.currentMinigame;
-  $("mgTitle").textContent = `${mg.em} ${mg.name}`;
-  $("mgModal").hidden = false;
-  MG.runMinigame($("mgStage"), mg, humanScore => {
-    mgModalActive = false;
-    $("mgModal").hidden = true;
-    const scores = { 0: humanScore };
-    P.finishMinigame(st, scores);
-    renderBoard();
-  });
+  const humans = st.players.filter(p => p.kind === "human");
+  const scores = {};
+  let hIdx = 0;
+
+  const runNextHuman = () => {
+    if (hIdx >= humans.length) {
+      mgModalActive = false;
+      $("mgModal").hidden = true;
+      P.finishMinigame(st, scores);
+      renderBoard();
+      return;
+    }
+    const hp = humans[hIdx++];
+    $("mgTitle").textContent = humans.length > 1
+      ? `${mg.em} ${mg.name} — ${hp.avatar.em} ${hp.name} 차례!`
+      : `${mg.em} ${mg.name}`;
+    $("mgModal").hidden = false;
+    MG.runMinigame($("mgStage"), mg, sc => {
+      scores[hp.idx] = sc;
+      runNextHuman();
+    });
+  };
+  runNextHuman();
 }
 
 // ── 광장 모드 조작 (WASD/방향키 + 모바일 조이스틱 + 점프 + 이모트) ──

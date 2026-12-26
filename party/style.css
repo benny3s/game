@@ -1,6 +1,7 @@
 /* 베니 아일랜드 파티 — 3D 오픈월드 리조트 광장 + 마리오 파티 HUD */
 body {
   margin: 0;
+  padding: 0 !important;
   overflow: hidden;
   background: #0b1829;
   color: #f8fafc;
@@ -264,10 +265,59 @@ body {
 }
 .pt-item-btn:hover { background: rgba(245, 158, 11, 0.25); }
 
-/* ── 모달 & 미니게임 ── */
-.pt-modal { max-width: 460px; width: 92vw; }
+/* ── 주사위 롤 팝업 배너 ── */
+.pt-dice-pop {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%) scale(0.75);
+  z-index: 60;
+  pointer-events: none;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border: 2.5px solid #fef08a;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 900;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.pt-dice-pop.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ── 모달 & 미니게임 (불투명 고대비 다크 오버레이, WebGL backdrop-filter 합성 간섭 차단) ── */
+.pt-shell .overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(3, 8, 20, 0.88) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+.pt-shell .overlay[hidden] { display: none !important; }
+.pt-shell .overlay > .pt-modal {
+  max-width: 460px;
+  width: 92vw;
+  background: linear-gradient(160deg, #0f172a 0%, #172554 100%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
+  border-radius: 18px;
+  padding: 18px;
+  color: #f8fafc;
+  opacity: 1 !important;
+  animation: none !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+}
 .pt-modal-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-.pt-modal-hd h2 { margin: 0; font-size: 18px; }
+.pt-modal-hd h2 { margin: 0; font-size: 18px; color: #fde047; }
 .pt-mg-badge { font-size: 11.5px; font-weight: 800; color: #fde047; }
 .pt-setup-body { display: grid; gap: 12px; }
 .pt-opt { display: grid; gap: 6px; font-size: 13px; color: #cbd5e1; font-weight: 700; }
@@ -303,6 +353,14 @@ body {
 .mg-math-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 @media (max-width: 640px) {
+  .pt-bar { padding: 5px 7px; gap: 5px; }
+  .pt-bar .iconbtn.pt-back { width: 32px; height: 32px; font-size: 16px; }
+  .pt-bar .mid { min-width: 0; overflow: hidden; }
+  .pt-bar .lbl { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pt-bar .t { display: none; }
+  .pt-bar-acts { gap: 3px; flex: none; }
+  .pt-mode-sw button { padding: 4px 7px; font-size: 11px; }
+  .pt-bar .iconbtn.sm { width: 30px; height: 30px; min-width: 30px; font-size: 13.5px; }
   .pt-scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pt-event-strip { flex-wrap: wrap; }
   .pt-joy-pad { width: 82px; height: 82px; }

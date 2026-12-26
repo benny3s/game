@@ -113,7 +113,49 @@ export function createPartyWorld(container, Core, callbacks = {}) {
     clouds.push(cg);
   }
 
-  // ── 2. 6개 아케이드 파빌리온 건물 (3D 오픈월드 광장 포털) ──
+  // ── 캔버스 스프라이트 간판 & 타일 아이콘 텍스처 유틸 ──
+  function makeSignSprite(text, bgColor = "#0f172a", borderColor = "#fde047") {
+    const cv = document.createElement("canvas");
+    cv.width = 320; cv.height = 76;
+    const c = cv.getContext("2d");
+    c.fillStyle = bgColor;
+    c.beginPath();
+    c.moveTo(18, 6); c.arcTo(314, 6, 314, 70, 16); c.arcTo(314, 70, 6, 70, 16);
+    c.arcTo(6, 70, 6, 6, 16); c.arcTo(6, 6, 314, 6, 16); c.closePath();
+    c.fill();
+    c.lineWidth = 4; c.strokeStyle = borderColor; c.stroke();
+    c.fillStyle = "#ffffff";
+    c.font = "900 26px system-ui, sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, 160, 40);
+    const tex = new THREE.CanvasTexture(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    sp.scale.set(6.8, 1.65, 1);
+    return sp;
+  }
+
+  function makeTileTopMat(bgHex, glyph, fg = "#ffffff") {
+    const cv = document.createElement("canvas");
+    cv.width = 128; cv.height = 128;
+    const c = cv.getContext("2d");
+    c.fillStyle = bgHex;
+    c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = "rgba(255,255,255,0.45)";
+    c.lineWidth = 8;
+    c.beginPath(); c.arc(64, 64, 54, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = fg;
+    c.font = "900 54px system-ui, sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(glyph, 64, 67);
+    const tex = new THREE.CanvasTexture(cv);
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 });
+  }
+
+  const centerSign = makeSignSprite("⭐ 마리오 파티 광장", "rgba(15,23,42,0.88)", "#fde047");
+  centerSign.position.set(0, 6.2, -2);
+  scene.add(centerSign);
+
+  // ── 2. 6개 아케이드 파빌리온 건물 (3D 오픈월드 광장 포털 + 공중 간판) ──
   const pavilionRings = [];
   for (const pv of Core.PAVILIONS) {
     const g = new THREE.Group();
@@ -148,6 +190,10 @@ export function createPartyWorld(container, Core, callbacks = {}) {
     gem.position.y = 6.9;
     g.add(gem);
 
+    const sign = makeSignSprite(`${pv.em} ${pv.name.split("·")[0].trim()}`, "rgba(15,23,42,0.88)", pv.color);
+    sign.position.set(0, 8.6, 0);
+    g.add(sign);
+
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(3.4, 4.1, 28),
       new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.68 })
@@ -162,28 +208,36 @@ export function createPartyWorld(container, Core, callbacks = {}) {
     pavilionRings.push({ pv, gem, ring });
   }
 
-  // ── 3. 마리오 파티 28칸 3D 보드 타일 + 연결선 + 황금 별 + 함정 마커 ──
-  const TILE_COLORS = {
-    start:  0xfacc15,
-    blue:   0x2563eb,
-    red:    0xdc2626,
-    event:  0x9333ea,
-    shop:   0xf59e0b,
-    bowser: 0x7f1d1d,
-    lucky:  0x10b981,
+  // ── 3. 마리오 파티 28칸 3D 보드 타일 + 아이콘 텍스처 + 연결선 + 황금 별 + 함정 마커 ──
+  const TILE_META = {
+    start:  { hex: "#eab308", glyph: "GO", fg: "#422006" },
+    blue:   { hex: "#2563eb", glyph: "+3", fg: "#ffffff" },
+    red:    { hex: "#dc2626", glyph: "-3", fg: "#ffffff" },
+    event:  { hex: "#9333ea", glyph: "?",  fg: "#fef08a" },
+    shop:   { hex: "#f59e0b", glyph: "🛍", fg: "#ffffff" },
+    bowser: { hex: "#7f1d1d", glyph: "😈", fg: "#fca5a5" },
+    lucky:  { hex: "#10b981", glyph: "🍀", fg: "#ffffff" },
   };
+  const tileSideMats = {};
+  const tileTopMats = {};
+  for (const [k, v] of Object.entries(TILE_META)) {
+    tileSideMats[k] = new THREE.MeshStandardMaterial({ color: new THREE.Color(v.hex), roughness: 0.42 });
+    tileTopMats[k] = makeTileTopMat(v.hex, v.glyph, v.fg);
+  }
   const boardGroup = new THREE.Group();
   scene.add(boardGroup);
 
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-  const linkMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.65 });
+  const linkMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.72 });
 
   for (const t of Core.BOARD_TILES) {
+    const k = TILE_META[t.type] ? t.type : "blue";
     const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(1.42, 1.54, 0.28, 22),
-      new THREE.MeshStandardMaterial({ color: TILE_COLORS[t.type] || 0x3b82f6, roughness: 0.42 })
+      [tileSideMats[k], tileTopMats[k], tileSideMats[k]]
     );
     disc.position.set(t.x, 0.26, t.z);
+    disc.rotation.y = Math.PI / 2;
     boardGroup.add(disc);
 
     const rim = new THREE.Mesh(new THREE.TorusGeometry(1.44, 0.09, 8, 24), rimMat);
@@ -191,7 +245,6 @@ export function createPartyWorld(container, Core, callbacks = {}) {
     rim.position.set(t.x, 0.41, t.z);
     boardGroup.add(rim);
 
-    // 다음 칸으로 이어지는 도로 바
     for (const nxtId of t.next) {
       const nt = Core.BOARD_TILES[nxtId];
       const dx = nt.x - t.x;
@@ -294,28 +347,39 @@ export function createPartyWorld(container, Core, callbacks = {}) {
   const moveInput = { dx: 0, dz: 0 };
   let lastZoneId = null;
 
-  // 보드 폰 목표 보간 좌표
-  const pawnTargets = pawns.map(() => ({ x: 0, z: 16, hop: 0 }));
+  // 보드 폰 목표 보간 좌표 + 칸별 순차 점프 큐
+  const pawnTargets = pawns.map(() => ({ x: 0, z: 18, hop: 0, queue: [] }));
 
-  function syncBoard(st) {
+  function syncBoard(st, snapImmediate = false) {
     boardState = st;
     if (!st) return;
     activePawnIdx = st.activeIdx || 0;
-    // 각 플레이어를 현재 칸에 겹치지 않게 4분할 오프셋 배치
     const offsets = [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]];
     st.players.forEach((p, i) => {
       const tile = Core.BOARD_TILES[p.tile] || Core.BOARD_TILES[0];
       const [ox, oz] = offsets[i % 4];
       const nx = tile.x + ox;
       const nz = tile.z + oz;
-      if (Math.hypot(pawnTargets[i].x - nx, pawnTargets[i].z - nz) > 0.3) {
+      if (snapImmediate) {
+        pawns[i].position.set(nx, 0.42, nz);
+        pawnTargets[i].x = nx;
+        pawnTargets[i].z = nz;
+        pawnTargets[i].hop = 0;
+        pawnTargets[i].queue = [];
+      } else if (i === st.activeIdx && Array.isArray(st.pathTrail) && st.pathTrail.length > 1) {
+        pawnTargets[i].queue = st.pathTrail.slice(1).map(tid => {
+          const tt = Core.BOARD_TILES[tid] || tile;
+          return { x: tt.x + ox, z: tt.z + oz };
+        });
+        const first = pawnTargets[i].queue.shift();
+        if (first) { pawnTargets[i].x = first.x; pawnTargets[i].z = first.z; pawnTargets[i].hop = 1.0; }
+      } else if (Math.hypot(pawnTargets[i].x - nx, pawnTargets[i].z - nz) > 0.3) {
+        pawnTargets[i].x = nx;
+        pawnTargets[i].z = nz;
         pawnTargets[i].hop = 1.0;
       }
-      pawnTargets[i].x = nx;
-      pawnTargets[i].z = nz;
     });
 
-    // 함정 마커 갱신
     while (trapGroup.children.length) trapGroup.remove(trapGroup.children[0]);
     for (const tileKey of Object.keys(st.traps || {})) {
       const t = Core.BOARD_TILES[Number(tileKey)];
@@ -450,21 +514,24 @@ export function createPartyWorld(container, Core, callbacks = {}) {
       const sTile = boardState ? (Core.BOARD_TILES[boardState.starTile] || Core.BOARD_TILES[7]) : Core.BOARD_TILES[7];
       starGroup.position.set(sTile.x, 2.8 + Math.sin(tAcc * 3.2) * 0.4, sTile.z);
 
-      // 4명 폰 보간 이동 + 톡톡 점프
+      // 4명 폰 순차 보간 이동 + 톡톡 점프
       for (let i = 0; i < pawns.length; i++) {
         const pt = pawnTargets[i];
         const m = pawns[i];
         const dx = pt.x - m.position.x;
         const dz = pt.z - m.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.05) {
-          const step = Math.min(dist, 16 * dt);
+        if (dist > 0.08) {
+          const step = Math.min(dist, 20 * dt);
           m.position.x += (dx / dist) * step;
           m.position.z += (dz / dist) * step;
           m.rotation.y = Math.atan2(dx, dz);
+        } else if (pt.queue && pt.queue.length > 0) {
+          const nxt = pt.queue.shift();
+          pt.x = nxt.x; pt.z = nxt.z; pt.hop = 1.0;
         }
-        if (pt.hop > 0) pt.hop = Math.max(0, pt.hop - dt * 2.4);
-        const hopY = Math.sin(pt.hop * Math.PI) * 1.9;
+        if (pt.hop > 0) pt.hop = Math.max(0, pt.hop - dt * 3.0);
+        const hopY = Math.sin(pt.hop * Math.PI) * 1.85;
         const activeBob = i === activePawnIdx ? Math.abs(Math.sin(tAcc * 5.5)) * 0.25 : 0;
         m.position.y = 0.42 + hopY + activeBob;
       }
