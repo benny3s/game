@@ -91,5 +91,15 @@ test('AI Spymaster avoids Assassin and AI Operative guesses accurately', () => {
   }
 });
 
+test('Custom word pack mixes custom words safely and pads to 25', () => {
+  const st = C.createGame({ seed: 404, customWords: ['베니', '지민', '치맥', '베니', '  제주도  '] });
+  assert.strictEqual(st.cards.length, 25);
+  const ws = new Set(st.cards.map(c => c.w));
+  assert.strictEqual(ws.size, 25);
+  assert(ws.has('베니') && ws.has('지민') && ws.has('치맥') && ws.has('제주도'));
+  const clue = C.aiClue(st, st.turn);
+  assert(clue.word && clue.count >= 1);
+});
+
 console.log(`\nCodenames selftest: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

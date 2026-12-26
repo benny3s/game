@@ -228,5 +228,49 @@
     return events;
   }
 
-  return { ROAD_HALF, LANES, TRACKS, dailySeed, createSim, step };
+  // 구간별 날씨·배경 존 (600m 주기: clear → rain → tunnel)
+  function weatherZone(dist) {
+    const z = Math.floor(Math.max(0, Number(dist) || 0) / 600) % 3;
+    return z === 1 ? 'rain' : z === 2 ? 'tunnel' : 'clear';
+  }
+
+  // 고스트 궤적 선형 보간 (frames: [[t, dist, px, roll], ...])
+  function sampleGhost(frames, tSec) {
+    if (!Array.isArray(frames) || !frames.length) return null;
+    if (tSec <= frames[0][0]) return { dist: frames[0][1], px: frames[0][2], roll: frames[0][3] || 0, ended: false };
+    const last = frames[frames.length - 1];
+    if (tSec >= last[0]) return { dist: last[1], px: last[2], roll: 0, ended: true };
+    let lo = 0, hi = frames.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (frames[mid][0] <= tSec) lo = mid; else hi = mid;
+    }
+    const a = frames[lo], b = frames[hi];
+    const span = Math.max(1e-4, b[0] - a[0]);
+    const k = Math.max(0, Math.min(1, (tSec - a[0]) / span));
+    return {
+      dist: a[1] + (b[1] - a[1]) * k,
+      px: a[2] + (b[2] - a[2]) * k,
+      roll: (a[3] || 0) + ((b[3] || 0) - (a[3] || 0)) * k,
+      ended: false,
+    };
+  }
+
+  // 첫 플레이에서도 고스트 경쟁을 즐길 수 있는 결정적 AI 페이스 고스트
+  function makeAiPaceGhost(trackId) {
+    const tr = TRACKS[trackId] || TRACKS.sunset;
+    const frames = [];
+    let dist = 0;
+    for (let i = 0; i <= 450; i++) {
+      const t = i * 0.2;
+      const spd = Math.min(tr.maxSpeed * 0.94, tr.baseSpeed + t * 0.48);
+      if (i > 0) dist += spd * 0.2;
+      const px = Math.sin(t * 0.72) * 2.8 + Math.cos(t * 0.31) * 1.1;
+      const roll = -Math.cos(t * 0.72) * 0.09;
+      frames.push([Number(t.toFixed(2)), Number(dist.toFixed(1)), Number(px.toFixed(2)), Number(roll.toFixed(3))]);
+    }
+    return { label: '🤖 페이스 고스트', score: 0, frames };
+  }
+
+  return { ROAD_HALF, LANES, TRACKS, dailySeed, createSim, step, weatherZone, sampleGhost, makeAiPaceGhost };
 });

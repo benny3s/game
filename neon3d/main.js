@@ -207,6 +207,81 @@ function makePlayerCar() {
 const playerCar = makePlayerCar();
 scene.add(playerCar);
 
+// 홀로그램 3D 고스트 라이벌 차량 (1회 생성 재사용)
+function makeGhostCar() {
+  const g = new THREE.Group();
+  const holoMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.34, wireframe: false });
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, wireframe: true, transparent: true, opacity: 0.7 });
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.54, 3.88), holoMat);
+  chassis.position.y = 0.48;
+  const wire = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.56, 3.9), wireMat);
+  wire.position.y = 0.48;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 1.85), holoMat);
+  cabin.position.set(0, 0.92, -0.15);
+  const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+  beacon.position.set(0, 1.72, 0);
+  g.add(chassis, wire, cabin, beacon);
+  g.visible = false;
+  return g;
+}
+const ghostCar = makeGhostCar();
+scene.add(ghostCar);
+
+// 네온 빗길 파티클 (90개 1회 생성 재사용) + 사이버 터널 리브 (12개 1회 생성 재사용)
+const rainGroup = new THREE.Group();
+const rainGeo = new THREE.BoxGeometry(0.03, 1.45, 0.03);
+const rainMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.58 });
+const rainDrops = [];
+for (let i = 0; i < 90; i++) {
+  const m = new THREE.Mesh(rainGeo, rainMat);
+  m.position.set((Math.random() - 0.5) * 26, Math.random() * 14, -Math.random() * 56 + 4);
+  m.rotation.z = 0.08;
+  rainGroup.add(m);
+  rainDrops.push(m);
+}
+rainGroup.visible = false;
+scene.add(rainGroup);
+
+const tunnelGroup = new THREE.Group();
+const tunnelRibMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b, transparent: true, opacity: 0.85 });
+const tunnelNeonMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
+const tunnelRibs = [];
+for (let i = 0; i < 12; i++) {
+  const rib = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(Core.ROAD_HALF * 2 + 2.4, 0.55, 2.6), tunnelRibMat);
+  top.position.set(0, 6.2, 0);
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.4, 2.6), tunnelRibMat);
+  sideL.position.set(-Core.ROAD_HALF - 1.1, 3.1, 0);
+  const sideR = sideL.clone(); sideR.position.x = Core.ROAD_HALF + 1.1;
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(Core.ROAD_HALF * 1.9, 0.12, 0.28), tunnelNeonMat);
+  strip.position.set(0, 5.88, 0);
+  rib.add(top, sideL, sideR, strip);
+  rib.position.z = -i * 14;
+  tunnelGroup.add(rib);
+  tunnelRibs.push(rib);
+}
+tunnelGroup.visible = false;
+scene.add(tunnelGroup);
+
+function ghostKey(trackId) {
+  if (trackId === 'daily') return `neon3d.ghost.daily.${Core.dailySeed()}`;
+  return `neon3d.ghost.${trackId}`;
+}
+function loadGhost(trackId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ghostKey(trackId)) || 'null');
+    if (raw && Array.isArray(raw.frames) && raw.frames.length >= 4) return raw;
+  } catch (e) {}
+  return Core.makeAiPaceGhost(trackId);
+}
+function saveGhost(trackId, score, frames) {
+  try {
+    if (!frames || frames.length < 4) return;
+    localStorage.setItem(ghostKey(trackId), JSON.stringify({ label: '🏆 내 최고 고스트', score, frames: frames.slice(0, 600) }));
+  } catch (e) {}
+}
+let activeGhost = null, recFrames = [], recAcc = 0, ghostWasAhead = true, curZone = 'clear';
+
 // 트래픽·픽업·파티클 풀 & 재사용 Geometry/Material 캐시 (WebGL 메모리 누수 방지)
 const trafficMeshes = new Map();
 const pickupMeshes = new Map();
@@ -318,6 +393,9 @@ function startRun(trackId = selectedTrack) {
   resetInput();
   clearMeshes();
   sim = Core.createSim({ track: selectedTrack });
+  activeGhost = loadGhost(selectedTrack);
+  recFrames = [[0, 0, 0, 0]]; recAcc = 0; ghostWasAhead = true; curZone = 'clear';
+  rainGroup.visible = false; tunnelGroup.visible = false;
   applyTrackTheme(sim.track);
   running = true;
   $('menuOv').hidden = true;
@@ -325,6 +403,7 @@ function startRun(trackId = selectedTrack) {
   $('hudTop').hidden = false;
   $('hudNitro').hidden = false;
   $('touchPad').hidden = false;
+  $('hudGhostBox').hidden = !activeGhost;
   if (window.Gate && Gate.setActivity) Gate.setActivity({ act: 'solo', room: '' });
   if (soundOn && window.BennyBgm) { if (!BennyBgm.on) BennyBgm.toggle(); BennyBgm.start('arcade'); }
   tone(330, 880, 0.22, 'triangle', 0.08);
@@ -333,8 +412,11 @@ function startRun(trackId = selectedTrack) {
 function finishRun() {
   running = false;
   resetInput();
+  ghostCar.visible = false;
   const sc = Math.round(sim.score);
+  const prevBest = getBest(sim.track.id);
   setBest(sim.track.id, sc);
+  if (sc >= prevBest && recFrames.length >= 4) saveGhost(sim.track.id, sc, recFrames);
   $('overTrack').textContent = sim.track.name;
   $('resScore').textContent = sc.toLocaleString();
   $('resDist').textContent = (sim.dist / 1000).toFixed(2) + ' km';
@@ -352,6 +434,9 @@ function backToMenu() {
   running = false;
   resetInput();
   sim = null;
+  ghostCar.visible = false;
+  rainGroup.visible = false;
+  tunnelGroup.visible = false;
   clearMeshes();
   $('hudTop').hidden = true;
   $('hudNitro').hidden = true;
@@ -468,6 +553,59 @@ function animate(now) {
     }
     shieldMesh.visible = sim.shield;
     if (sim.shield) shieldMesh.rotation.y += dt * 1.8;
+
+    // 고스트 궤적 기록 + 홀로그램 라이벌 위치 & 추월 판정
+    recAcc += dt;
+    if (recAcc >= 0.2 && recFrames.length < 600) {
+      recAcc = 0;
+      recFrames.push([Number(sim.time.toFixed(2)), Number(sim.dist.toFixed(1)), Number(sim.px.toFixed(2)), Number(sim.roll.toFixed(3))]);
+    }
+    if (activeGhost && activeGhost.frames) {
+      const gs = Core.sampleGhost(activeGhost.frames, sim.time);
+      if (gs) {
+        const diff = sim.dist - gs.dist; // +면 내가 앞섬
+        const relZ = -diff; // 음수면 내 앞
+        ghostCar.visible = relZ > -145 && relZ < 24;
+        if (ghostCar.visible) {
+          ghostCar.position.set(gs.px, 0, relZ);
+          ghostCar.rotation.z = gs.roll || 0;
+        }
+        if (ghostWasAhead && diff > 4 && sim.time > 2.5) {
+          ghostWasAhead = false;
+          sim.score += 300;
+          showCallout('👻 고스트 추월!! +300');
+          tone(587, 1175, 0.18, 'triangle', 0.09);
+        } else if (!ghostWasAhead && diff < -6) {
+          ghostWasAhead = true;
+        }
+        const hg = $('hudGhost');
+        if (hg) {
+          const m = Math.round(diff);
+          hg.textContent = `👻 ${m >= 0 ? '+' : ''}${m}m`;
+          hg.style.color = m >= 0 ? '#6ee7b7' : '#fda4af';
+        }
+      }
+    }
+
+    // 동적 구간 날씨(네온 빗길 · 사이버 터널) 전환 및 애니메이션
+    const nextZ = Core.weatherZone(sim.dist);
+    if (nextZ !== curZone) {
+      curZone = nextZ;
+      rainGroup.visible = curZone === 'rain';
+      tunnelGroup.visible = curZone === 'tunnel';
+      if (curZone === 'rain') { showCallout('🌧️ 네온 빗길 구간 진입!'); scene.fog.density = 0.011; }
+      else if (curZone === 'tunnel') { showCallout('🚇 사이버 하이퍼 터널!'); scene.fog.density = 0.013; }
+      else { showCallout('🌌 네온 하이웨이 복귀!'); scene.fog.density = 0.0085; }
+    }
+    if (rainGroup.visible) {
+      for (const d of rainDrops) {
+        d.position.y -= 28 * dt; d.position.z += spd * 0.75 * dt;
+        if (d.position.y < 0 || d.position.z > 8) { d.position.set((Math.random() - 0.5) * 26, 10 + Math.random() * 6, -Math.random() * 54); }
+      }
+    }
+    if (tunnelGroup.visible) {
+      for (const rib of tunnelRibs) { rib.position.z += spd * dt; if (rib.position.z > 14) rib.position.z -= 12 * 14; }
+    }
     underLight.position.set(sim.px, 1.2, 0);
 
     // 카메라 3종 + 니트로 다이나믹 FOV

@@ -55,5 +55,17 @@ test('shield absorbs first crash, second crash ends game', () => {
   assert.strictEqual(s.over, true);
 });
 
+test('ghost interpolation and dynamic weather zones work cleanly', () => {
+  const g = N.makeAiPaceGhost('daily');
+  assert(g.frames.length > 100);
+  const p0 = N.sampleGhost(g.frames, 0);
+  const p5 = N.sampleGhost(g.frames, 5.1);
+  assert(p5.dist > p0.dist && Number.isFinite(p5.px));
+  assert.strictEqual(N.weatherZone(100), 'clear');
+  assert.strictEqual(N.weatherZone(750), 'rain');
+  assert.strictEqual(N.weatherZone(1350), 'tunnel');
+  assert.strictEqual(N.weatherZone(1900), 'clear');
+});
+
 console.log(`\nNeon3D selftest: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

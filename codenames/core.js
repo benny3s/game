@@ -172,17 +172,41 @@
 
   function otherTeam(t) { return t === 'R' ? 'B' : 'R'; }
 
+  const CUSTOM_PRESETS = {
+    family: { label: '👨‍👩‍👧‍👦 우리끼리 일상', words: ['치맥', '거실', '리모컨', '배달앱', '주말여행', '카톡', '커피숍', '노래방', '냉장고', '소파', '고양이', '강아지', '생일파티', '보드게임', '심야영화', '캠핑카', '제주도', '단톡방', '에어컨', '선풍기'] },
+    movie: { label: '🎬 영화·드라마', words: ['기생충', '오징어게임', '인터스텔라', '어벤져스', '해리포터', '명량', '범죄도시', '타이타닉', '겨울왕국', '센과치히로', '인셉션', '아바타', '매트릭스', '아이언맨', '스파이더맨', '반지의제왕', '라라랜드', '극한직업'] },
+    food: { label: '🍽️ 야식·맛집', words: ['엽떡', '교촌치킨', '마라탕', '탕후루', '삼겹살', '곱창', '족발', '보쌈', '초밥', '라멘', '붕어빵', '호떡', '팥빙수', '티라미수', '아메리카노', '생맥주', '소주', '김치찌개', '된장찌개', '파전'] },
+  };
+
+  function parseCustomWords(raw) {
+    const arr = Array.isArray(raw) ? raw : String(raw || '').split(/[,，\n\r/]+/);
+    const seen = new Set();
+    const out = [];
+    for (const item of arr) {
+      const w = String(item || '').trim().replace(/\s+/g, ' ').slice(0, 14);
+      if (!w || seen.has(w)) continue;
+      seen.add(w);
+      out.push(w);
+      if (out.length >= 40) break;
+    }
+    return out;
+  }
+
   function createGame(opts = {}) {
     const seed = (opts.seed != null ? (opts.seed >>> 0) : ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0));
     const rng = mulberry32(seed);
     const first = (opts.first === 'R' || opts.first === 'B') ? opts.first : (rng() < 0.5 ? 'R' : 'B');
     const second = otherTeam(first);
 
-    // 18개 묶음 중 6~9개에서 골고루 뽑아 연상 재미를 극대화
+    // 커스텀 단어팩이 있으면 우선 포함하고 부족한 칸은 기본 큐레이션 풀에서 보충
+    const customList = parseCustomWords(opts.customWords || []);
     const chosenGroups = shuffle(WORD_GROUPS, rng).slice(0, 9);
     const pool = [];
     for (const [, items] of chosenGroups) for (const [w] of items) if (WORD_MAP[w]) pool.push(WORD_MAP[w]);
-    const picked = shuffle(pool, rng).slice(0, 25);
+    const customEntries = shuffle(customList, rng).slice(0, 25).map(w => WORD_MAP[w] || { w, group: '우리단어', tags: ['우리단어', '파티'] });
+    const usedW = new Set(customEntries.map(e => e.w));
+    const pad = shuffle(pool.filter(e => !usedW.has(e.w)), rng).slice(0, Math.max(0, 25 - customEntries.length));
+    const picked = shuffle(customEntries.concat(pad), rng).slice(0, 25);
 
     const roles = shuffle([
       ...Array(9).fill(first),
@@ -431,6 +455,8 @@
     WORDS,
     WORD_MAP,
     WORD_GROUPS,
+    CUSTOM_PRESETS,
+    parseCustomWords,
     otherTeam,
     createGame,
     remaining,

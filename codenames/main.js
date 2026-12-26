@@ -315,6 +315,39 @@
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  const CUSTOM_KEY = 'codenames.customWords.v1';
+  const loadCustomRaw = () => { try { return localStorage.getItem(CUSTOM_KEY) || ''; } catch (e) { return ''; } };
+  const saveCustomRaw = v => { try { localStorage.setItem(CUSTOM_KEY, String(v || '')); } catch (e) {} };
+  const ALLOWED_REACT = new Set(['👍', '🤔', '🔥', '😱', '🎯', '😂']);
+  function popReaction(em, who) {
+    if (!ALLOWED_REACT.has(em)) return;
+    const el = document.createElement('div');
+    el.className = 'cn-float-em';
+    el.style.left = `${40 + Math.random() * 20}%`;
+    el.textContent = `${em} ${String(who || '').slice(0, 12)}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+  const reactBar = $('reactBar');
+  if (reactBar) {
+    reactBar.onclick = e => {
+      const b = e.target.closest('button[data-em]');
+      if (!b || !G) return;
+      const em = b.dataset.em;
+      const nm = myDisplayName();
+      sfx('tap');
+      popReaction(em, nm);
+      if (G.online && G.net) {
+        try {
+          if (G.isHost) G.net.broadcast({ t: 'react', em, n: nm }, false);
+          else G.net.send({ t: 'react', em, n: nm }, false);
+        } catch (_) {}
+      } else {
+        addChat(nm, `${em} 리액션!`, getMyRole().team);
+      }
+    };
+  }
+
   // 팀 채팅 입력
   const chatForm = $('chatForm'), chatIn = $('chatInput');
   let chatComp = false;
@@ -384,7 +417,8 @@
       ? (opts.net.players || {})
       : { me: Object.assign({ name: myDisplayName() }, watch ? { watch: 1 } : {}) };
     const { roles, names } = assignRoles(players, myId, soloRole);
-    const st = isHost ? C.createGame({ first: 'R' }) : null;
+    const customWords = C.parseCustomWords(loadCustomRaw());
+    const st = isHost ? C.createGame({ first: 'R', customWords }) : null;
 
     G = {
       online: isOnline,
@@ -409,6 +443,13 @@
         ON('msg', (uid, m) => {
           if (!m || !G || !G.st) return;
           if (m.t === 'hello') { broadcastView(); return; }
+          if (m.t === 'react' && ALLOWED_REACT.has(m.em)) {
+            const nm = G.names[uid] || m.n || '참가자';
+            popReaction(m.em, nm);
+            addChat(nm, `${m.em} 리액션!`);
+            try { G.net.broadcast({ t: 'react', em: m.em, n: nm }, false); } catch (_) {}
+            return;
+          }
           const r = G.roles[uid];
           if (!r) return;
           if (m.t === 'clue' && r.role === 'spymaster' && r.team === G.st.turn) {
@@ -439,6 +480,11 @@
       } else {
         ON('msg', m => {
           if (!m || !G) return;
+          if (m.t === 'react' && ALLOWED_REACT.has(m.em)) {
+            popReaction(m.em, m.n || '참가자');
+            addChat(m.n || '참가자', `${m.em} 리액션!`);
+            return;
+          }
           if (m.t === 'state') {
             G.remoteView = m.view;
             if (m.roles) G.roles = m.roles;
@@ -464,7 +510,7 @@
     if (!G || (G.online && !G.isHost)) return;
     clearTimers();
     rankedThisRound = false;
-    G.st = C.createGame({});
+    G.st = C.createGame({ customWords: C.parseCustomWords(loadCustomRaw()) });
     onStateChanged();
   }
 
@@ -516,12 +562,22 @@
       allowHotseat: false,
       allowWatch: true,
       renderOptions(el) {
+        const curCustom = loadCustomRaw();
+        const cnt = C.parseCustomWords(curCustom).length;
         el.innerHTML = `<div style="display:grid;gap:6px">
           <span style="font-size:12.5px;color:#94a3b8;font-weight:700">혼자 할 때 내 역할</span>
           <div class="seg" id="cnRoleSeg">
             <button type="button" class="btn" data-r="operative" aria-pressed="true">🕵️ 요원 (AI 팀장 힌트 맞히기)</button>
             <button type="button" class="btn" data-r="spymaster" aria-pressed="false">🧠 팀장 (AI 요원에게 힌트 내기)</button>
           </div>
+          <details class="cn-custom-det"${cnt ? ' open' : ''}>
+            <summary>✍️ 우리끼리 커스텀 단어팩 (<span id="cnCustCnt">${cnt ? `${cnt}개 적용 중` : '기본 252어'}</span>)</summary>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+              ${Object.entries(C.CUSTOM_PRESETS).map(([k, p]) => `<button type="button" class="btn" data-preset="${k}" style="padding:4px 8px;font-size:11.5px">${p.label}</button>`).join('')}
+              <button type="button" class="btn" id="cnCustClr" style="padding:4px 8px;font-size:11.5px">기본으로</button>
+            </div>
+            <textarea id="cnCustInput" placeholder="가족·친구 이름이나 우리끼리 밈을 쉼표(,)로 구분해 적어 주세요! (예: 베니, 치맥, 제주도 · 부족한 칸은 기본 단어로 자동 채움)">${esc(curCustom)}</textarea>
+          </details>
         </div>`;
         el.querySelectorAll('#cnRoleSeg button').forEach(b => {
           b.onclick = () => {
@@ -530,6 +586,17 @@
             sfx('tap');
           };
         });
+        const ta = el.querySelector('#cnCustInput'), cntEl = el.querySelector('#cnCustCnt');
+        const syncCust = () => {
+          saveCustomRaw(ta.value);
+          const n = C.parseCustomWords(ta.value).length;
+          cntEl.textContent = n ? `${n}개 적용 중` : '기본 252어';
+        };
+        ta.addEventListener('input', syncCust);
+        el.querySelectorAll('[data-preset]').forEach(b => {
+          b.onclick = () => { ta.value = C.CUSTOM_PRESETS[b.dataset.preset].words.join(', '); syncCust(); sfx('tap'); };
+        });
+        el.querySelector('#cnCustClr').onclick = () => { ta.value = ''; syncCust(); sfx('tap'); };
       },
       onLocalStart: st => startSession({ soloRole: soloRolePick, watch: !!st.meWatch }),
       onOnlineHost: ({ watch, title, pw } = {}) => {
