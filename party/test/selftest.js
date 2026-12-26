@@ -54,10 +54,17 @@ assert.strictEqual(g.usedItemThisTurn, true);
 g.usedItemThisTurn = false;
 P.useItem(g, 0); // custom
 const rRes = P.rollDice(g, 1);
+assert.strictEqual(rRes.total, 1, "rollDice must return total");
+assert.deepStrictEqual(rRes.rolls, [1], "rollDice must return rolls");
 assert.strictEqual(rRes.phase, "buy_star", "Rolling 1 from star predecessor must trigger buy_star");
 const oldStar = g.starTile;
 P.decideStar(g, true);
 assert.strictEqual(g.players[0].stars, 1);
 assert.notStrictEqual(g.starTile, oldStar, "Star must relocate after purchase");
+// 턴 종료 시 pathTrail 초기화 검증 (다음 플레이어 폰 오이동 방지)
+if (g.phase === "shop") P.shopAction(g, null);
+assert.strictEqual(g.phase, "tile_done");
+P.endPlayerTurn(g);
+assert.strictEqual(g.pathTrail.length, 0, "endPlayerTurn must clear stale pathTrail");
 
 console.log(`PASS party selftest (28 tiles, 2 forks, 5 items, 6 minigames, full 5-turn sim, bonus stars, winner=${st.standings[0].name} ⭐${st.standings[0].stars})`);

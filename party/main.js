@@ -326,10 +326,11 @@ function showDicePop(label) {
 
 function doRoll(customVal) {
   const res = P.rollDice(st, customVal);
-  if (res && res.ok) {
-    const label = res.rolls && res.rolls.length > 1
-      ? `🎲 ${res.rolls.join(" + ")} = ${res.total}!`
-      : `🎲 ${res.total}!`;
+  const roll = st.lastRoll || res;
+  if (res && res.ok && roll && Number.isFinite(roll.total)) {
+    const label = roll.rolls && roll.rolls.length > 1
+      ? `🎲 ${roll.rolls.join(" + ")} = ${roll.total}!`
+      : `🎲 ${roll.total}!`;
     showDicePop(label);
   }
   sfx("good");

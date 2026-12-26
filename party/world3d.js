@@ -366,11 +366,12 @@ export function createPartyWorld(container, Core, callbacks = {}) {
         pawnTargets[i].z = nz;
         pawnTargets[i].hop = 0;
         pawnTargets[i].queue = [];
-      } else if (i === st.activeIdx && Array.isArray(st.pathTrail) && st.pathTrail.length > 1) {
+      } else if (i === st.activeIdx && Array.isArray(st.pathTrail) && st.pathTrail.length > 1 && st.pathTrail[st.pathTrail.length - 1] === p.tile) {
         pawnTargets[i].queue = st.pathTrail.slice(1).map(tid => {
           const tt = Core.BOARD_TILES[tid] || tile;
           return { x: tt.x + ox, z: tt.z + oz };
         });
+        st.pathTrail = [];
         const first = pawnTargets[i].queue.shift();
         if (first) { pawnTargets[i].x = first.x; pawnTargets[i].z = first.z; pawnTargets[i].hop = 1.0; }
       } else if (Math.hypot(pawnTargets[i].x - nx, pawnTargets[i].z - nz) > 0.3) {

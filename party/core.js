@@ -286,7 +286,7 @@
     st.pendingSteps = total;
     st.pathTrail = [p.tile];
     st.lastEventMsg = `🎲 ${p.name} 주사위 결과: ${rolls.join(" + ")} = ${total}칸!`;
-    return advanceSteps(st);
+    return Object.assign({ rolls, total }, advanceSteps(st));
   }
 
   function advanceSteps(st) {
@@ -413,6 +413,7 @@
         const others = st.players.filter(o => o.idx !== p.idx);
         const tgt = others[Math.floor(st._rng() * others.length)];
         const tmp = p.tile; p.tile = tgt.tile; tgt.tile = tmp;
+        st.pathTrail = [];
         msg += `❓ 순간이동 해프닝! ${p.name} ↔ ${tgt.name} 자리 교체!!`;
       } else if (evRoll === 2) {
         st.starCost = 10;
@@ -452,6 +453,7 @@
     if (!st || st.phase !== "tile_done") return { ok: false };
     st.usedItemThisTurn = false;
     st.activeItem = null;
+    st.pathTrail = [];
     st.activeIdx += 1;
 
     if (st.activeIdx >= st.players.length) {
@@ -525,6 +527,7 @@
     }
     st.turn += 1;
     st.activeIdx = 0;
+    st.pathTrail = [];
     st.phase = "turn_start";
     st.lastEventMsg = `🌅 ${st.turn} / ${st.maxTurns} 턴 시작! ${st.players[0].avatar.em} ${st.players[0].name} 차례!`;
     return { ok: true, phase: "turn_start" };
