@@ -7,10 +7,10 @@
   const sfx = k => { try { if (window.Cozy && Cozy.sfx) Cozy.sfx.play(k); } catch (e) {} };
   const toast = (m, ms = 2400) => { try { if (window.Cozy && Cozy.toast) Cozy.toast(m, ms); } catch (e) {} };
 
-  const TUTORIAL_SLIDES = [
-    { em: '🔤', title: '5×5 한국어 단어 추리!', body: '판 위 25개 단어 중 레드 팀(9개)과 블루 팀(8개)의 비밀 요원이 숨어 있어요. 먼저 우리 팀 단어를 모두 찾으면 승리!' },
-    { em: '🧠', title: '팀장은 딱 한 단어 + 숫자!', body: '팀장(스파이마스터)만 카드 색깔을 볼 수 있어요. 예: "과일 · 2개"처럼 우리 팀 단어를 묶는 한 단어 힌트를 냅니다.' },
-    { em: '☠️', title: '암살자 카드 조심!', body: '검은색 ☠️ 암살자 카드를 누르면 그 즉시 패배! TV 중계 방은 미공개 색과 암살자가 화면에 절대 표시되지 않아요.' },
+  const TUTORIAL_STEPS = [
+    { tag: 'STEP 1 · 5×5 단어판', title: '우리 팀 요원 단어를 모두 찾으세요!', boardHtml: '<div style="font-size:34px;text-align:center">🔴 9개 vs 🔵 8개</div>', body: '판 위 25개 단어 중 레드 팀(9개)과 블루 팀(8개)의 비밀 요원이 숨어 있어요. 먼저 우리 팀 단어를 모두 찾으면 승리!' },
+    { tag: 'STEP 2 · 팀장 힌트', title: '팀장은 딱 한 단어 + 숫자!', boardHtml: '<div style="font-size:34px;text-align:center">🧠 "과일 · 2개"</div>', body: '팀장(스파이마스터)만 카드 색깔을 볼 수 있어요. 예: "과일 · 2개"처럼 우리 팀 단어를 묶는 한 단어 힌트를 냅니다.' },
+    { tag: 'STEP 3 · 암살자 주의', title: '☠️ 암살자 카드를 피하세요!', boardHtml: '<div style="font-size:34px;text-align:center">☠️ 누르면 즉시 패배!</div>', body: '검은색 ☠️ 암살자 카드를 누르면 그 즉시 패배! TV 중계 방은 미공개 색과 암살자가 화면에 절대 표시되지 않아요.' },
   ];
 
   // BGM 연결
@@ -31,8 +31,8 @@
   syncBgm();
 
   const openRules = () => {
-    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: 'codenames', title: '베니 코드네임 1분 규칙', slides: TUTORIAL_SLIDES, force: true });
-    else if (window.Cozy && Cozy.howto) Cozy.howto('codenames', '베니 코드네임 하는 법', TUTORIAL_SLIDES.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
+    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: 'codenames', title: '🔤 베니 코드네임 1분 규칙', autoplay: false, steps: TUTORIAL_STEPS });
+    else if (window.Cozy && Cozy.howto) Cozy.howto('codenames', '베니 코드네임 하는 법', TUTORIAL_STEPS.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
   };
   if ($('inRulesBtn')) $('inRulesBtn').onclick = openRules;
 
@@ -517,7 +517,7 @@
     onStateChanged();
   }
 
-  function leaveGame() {
+  function leaveGame(fromArena = false) {
     clearTimers();
     if (G && G.offs) G.offs.forEach(f => { try { f(); } catch (e) {} });
     const wasOnline = !!(G && G.online);
@@ -527,14 +527,14 @@
     $('home').hidden = false;
     document.body.classList.remove('playing');
     if (window.Gate && Gate.setActivity) Gate.setActivity({ act: 'lobby', room: '' });
-    if (wasOnline && window.ArenaUI) {
+    if (!fromArena && wasOnline && window.ArenaUI) {
       if (wasHost && ArenaUI.toLobby) ArenaUI.toLobby();
       else if (!wasHost && ArenaUI.leave) ArenaUI.leave();
     }
   }
 
-  if (window.Cozy && Cozy.backGuard) Cozy.backGuard($('backBtn'), leaveGame);
-  else $('backBtn').onclick = leaveGame;
+  if (window.Cozy && Cozy.backGuard) Cozy.backGuard($('backBtn'), () => leaveGame(false));
+  else $('backBtn').onclick = () => leaveGame(false);
 
   // RoomUI 통합 로비 마운트
   let soloRolePick = 'operative';
@@ -546,8 +546,8 @@
       min: 1,
       describe: n => n <= 1 ? '혼자 AI 팀장·요원과 대결해요 (TV 중계 QR도 가능)' : `${n}명이 레드·블루 팀으로 나뉘어 대결해요`,
       onStart: ctx => startSession({ net: ctx.net, role: ctx.role, watch: !!(ctx.net.players && ctx.net.players[ctx.net.uid] && ctx.net.players[ctx.net.uid].watch), soloRole: soloRolePick }),
-      onLobby: () => leaveGame(),
-      onLeave: () => leaveGame(),
+      onLobby: () => leaveGame(true),
+      onLeave: () => leaveGame(true),
     }, extra || {});
   }
   function openOnline(extra) {

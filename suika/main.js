@@ -8,10 +8,10 @@
   const BEST_KEY = "benny.suika.best.v1";
   const BEST_DAILY_KEY = "benny.suika.daily.v1";
 
-  const TUTORIAL_SLIDES = [
-    { em: "🐱", title: "같은 고양이끼리 톡! 합체!", body: "원하는 위치에 터치(클릭)해서 고양이를 떨어뜨려요. 같은 단계 고양이 둘이 만나면 한 단계 더 큰 고양이로 진화합니다!" },
-    { em: "🔥", title: "연쇄 콤보 & 👑 대왕 냥 목표", body: "연달아 합체하면 콤보 보너스 점수가 팡팡 터져요. 11단계 👑 대왕 냥을 만들고, 두 마리를 더 합치면 초거대 보너스!" },
-    { em: "📦", title: "빨간 점선 주의 & 흔들기 찬스", body: "고양이가 상단 점선 위로 2초 넘게 넘치면 게임 오버! 위기 순간엔 '📦 흔들기'(판당 2회)로 합체 각을 노려 보세요." },
+  const TUTORIAL_STEPS = [
+    { tag: "STEP 1 · 톡! 합체", title: "같은 고양이끼리 만나면 진화!", boardHtml: `<div style="font-size:38px;text-align:center">🐾 + 🐾 → 🐭 → 🐣 → 🐱</div>`, body: "원하는 위치에 터치(클릭)해서 고양이를 떨어뜨려요. 같은 단계 고양이 둘이 만나면 한 단계 더 큰 고양이로 진화합니다!" },
+    { tag: "STEP 2 · 연쇄 콤보", title: "연달아 합체하면 콤보 보너스 폭발!", boardHtml: `<div style="font-size:36px;text-align:center">🦁 → 🐯 → 👑 대왕 냥!</div>`, body: "연달아 합체하면 콤보 배수가 올라가요. 11단계 👑 대왕 냥을 만들고, 두 마리를 더 합치면 초거대 보너스!" },
+    { tag: "STEP 3 · 위기 탈출", title: "빨간 점선 주의 & 📦 흔들기 찬스", boardHtml: `<div style="font-size:36px;text-align:center">📦 흔들기 (판당 2회) · 📅 오늘의 시드</div>`, body: "고양이가 상단 점선 위로 2초 넘게 넘치면 게임 오버! 막힐 땐 '📦 흔들기'로 합체 각을 노려 보세요." },
   ];
 
   // Web Audio 경쾌한 마림바 음계 합체 SFX (콤보/티어 따라 음정 상승)
@@ -174,7 +174,8 @@
     ctx.ellipse(r * 0.44, r * 0.14, r * 0.17, r * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 중앙 이모지 표정
+    // 중앙 이모지 표정 (불투명 fillStyle 복원 필수!)
+    ctx.fillStyle = "#452710";
     ctx.font = `${Math.round(r * 1.08)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -371,6 +372,8 @@
 
   window.addEventListener("keydown", ev => {
     if (!st || st.over) return;
+    if (document.querySelector(".tut-ov, .rk-ov, .overlay:not([hidden]), .cozy-ov")) return;
+    if (document.activeElement && /BUTTON|INPUT|TEXTAREA|A/.test(document.activeElement.tagName) && (ev.key === " " || ev.key === "Enter")) return;
     if (ev.key === "ArrowLeft" || ev.key === "a" || ev.key === "A") { keys.left = true; ev.preventDefault(); }
     else if (ev.key === "ArrowRight" || ev.key === "d" || ev.key === "D") { keys.right = true; ev.preventDefault(); }
     else if (ev.key === " " || ev.key === "ArrowDown" || ev.key === "Enter") {
@@ -408,8 +411,8 @@
   $("rankBtn").onclick = () => { if (window.GRank) GRank.open("suika"); };
   $("overRankBtn").onclick = () => { if (window.GRank) GRank.open("suika"); };
   $("rulesBtn").onclick = () => {
-    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "suika", title: "베니 냥합치기 1분 규칙", slides: TUTORIAL_SLIDES, force: true });
-    else if (window.Cozy && Cozy.howto) Cozy.howto("suika", "베니 냥합치기 하는 법", TUTORIAL_SLIDES.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
+    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "suika", title: "🐱 베니 냥합치기 1분 규칙", autoplay: false, steps: TUTORIAL_STEPS });
+    else if (window.Cozy && Cozy.howto) Cozy.howto("suika", "베니 냥합치기 하는 법", TUTORIAL_STEPS.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
   };
   $("sndBtn").onclick = () => {
     sndOn = !sndOn;

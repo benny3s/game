@@ -8,10 +8,10 @@
   const toast = (m, ms = 2200) => { try { if (window.Cozy && Cozy.toast) Cozy.toast(m, ms); } catch (e) {} };
 
   const CW = 800, CH = 560;
-  const TUTORIAL_SLIDES = [
-    { em: "⚔️", title: "이동만 하세요! 무기는 자동 발사!", body: "PC는 WASD·방향키, 스마트폰은 화면 아무 곳이나 드래그해 한 손으로 이동합니다. 모든 무기는 자동으로 적을 추적해 발사돼요." },
-    { em: "💎", title: "XP 보석 수집 → 3택 레벨업!", body: "적을 쓰러뜨리고 떨어지는 보석을 먹으면 레벨업! 오비탈·충격파·번개·미사일·서리 오라를 조합해 무쌍 빌드를 만드세요." },
-    { em: "👑", title: "보스 3연전 돌파 & 5분 생존!", body: "1:30 · 3:00 · 4:30마다 강력한 네온 보스가 등장해요. 5분(05:00)을 버티면 최종 승리!" },
+  const TUTORIAL_STEPS = [
+    { tag: "STEP 1 · 한 손 이동", title: "이동만 하세요! 무기는 자동 발사!", boardHtml: `<div style="font-size:36px;text-align:center">🕹️ WASD / 화면 드래그 → ⚡ 자동 사격</div>`, body: "PC는 WASD·방향키, 스마트폰은 화면 아무 곳이나 드래그해 한 손으로 이동합니다. 모든 무기는 자동으로 적을 추적해 발사돼요." },
+    { tag: "STEP 2 · 3택 레벨업", title: "XP 보석 수집 → 6종 무기 빌드!", boardHtml: `<div style="font-size:34px;text-align:center">⚡ 🌀 💥 🌩️ 🚀 ❄️</div>`, body: "적을 쓰러뜨리고 떨어지는 보석을 먹으면 레벨업! 오비탈·충격파·번개·미사일·서리 오라를 조합해 무쌍 빌드를 만드세요." },
+    { tag: "STEP 3 · 5분 생존", title: "보스 3연전 돌파 & 05:00 생존!", boardHtml: `<div style="font-size:36px;text-align:center">👑 1:30 · 3:00 · 4:30 → 🏆 승리!</div>`, body: "1:30 · 3:00 · 4:30마다 강력한 네온 보스가 등장해요. 5분(05:00)을 버티면 최종 승리!" },
   ];
 
   const canvas = $("arenaCanvas");
@@ -429,8 +429,8 @@
   $("endRankBtn").onclick = () => { if (window.GRank) GRank.open("survivor"); };
   $("rulesBtn").onclick = () => {
     if (st && st.phase === "play") togglePause(true);
-    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "survivor", title: "베니 네온 서바이버 1분 규칙", slides: TUTORIAL_SLIDES, force: true });
-    else if (window.Cozy && Cozy.howto) Cozy.howto("survivor", "베니 네온 서바이버 하는 법", TUTORIAL_SLIDES.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
+    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "survivor", title: "⚔️ 베니 네온 서바이버 1분 규칙", autoplay: false, steps: TUTORIAL_STEPS });
+    else if (window.Cozy && Cozy.howto) Cozy.howto("survivor", "베니 네온 서바이버 하는 법", TUTORIAL_STEPS.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
   };
   function syncBgm() {
     if (!window.BennyBgm) return;

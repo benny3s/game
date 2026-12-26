@@ -7,10 +7,10 @@
   const sfx = k => { try { if (window.Cozy && Cozy.sfx) Cozy.sfx.play(k); } catch (e) {} };
   const toast = (m, ms = 2200) => { try { if (window.Cozy && Cozy.toast) Cozy.toast(m, ms); } catch (e) {} };
 
-  const TUTORIAL_SLIDES = [
-    { em: "🃏", title: "칩(파랑) × 배수(빨강) = 폭발 점수!", body: "손패 8장 중 1~5장을 골라 포커 족보를 내세요. 남은 핸드 안에 블라인드 목표 점수를 넘으면 클리어!" },
-    { em: "🤡", title: "조커 20종 시너지 빌딩!", body: "클리어 후 상점에서 조커(최대 5장)와 행성(족보 영구 레벨업), 덱 강화를 사서 수만 점 콤보를 만드세요." },
-    { em: "👑", title: "보스 블라인드 돌파 → 앤티 8 정복!", body: "매 앤티 3번째는 특수 규칙이 붙는 보스 블라인드! 8앤티를 깨면 무한 모드까지 도전할 수 있어요." },
+  const TUTORIAL_STEPS = [
+    { tag: "STEP 1 · 칩 × 배수", title: "포커 족보로 블라인드 목표 돌파!", boardHtml: `<div style="font-size:32px;text-align:center">🃏 <span style="color:#60a5fa">칩</span> × <span style="color:#fb7185">배수</span> = 💥 폭발 점수</div>`, body: "손패 8장 중 1~5장을 골라 포커 족보를 내세요. 남은 핸드 안에 블라인드 목표 점수를 넘으면 클리어!" },
+    { tag: "STEP 2 · 조커 시너지", title: "20종 조커 & 행성으로 덱 빌딩!", boardHtml: `<div style="font-size:36px;text-align:center">🤡 조커(최대 5장) + 🪐 행성 Lv↑</div>`, body: "클리어 후 상점에서 조커와 행성(족보 영구 레벨업), 덱 강화를 사서 수만 점 콤보를 만드세요." },
+    { tag: "STEP 3 · 보스 & 무한 모드", title: "앤티 8 정복 후 무한 모드 도전!", boardHtml: `<div style="font-size:36px;text-align:center">👑 보스 블라인드 → 🔥 무한 앤티</div>`, body: "매 앤티 3번째는 특수 규칙이 붙는 보스 블라인드! 8앤티를 깨면 무한 모드까지 도전할 수 있어요." },
   ];
 
   const ENH_LABEL = { bonus: "+30칩", mult: "+4배", glass: "×1.5배", gold: "+2G" };
@@ -267,8 +267,8 @@
   $("handsModal").onclick = e => { if (e.target === $("handsModal")) $("handsModal").hidden = true; };
 
   $("rulesBtn").onclick = () => {
-    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "joker", title: "베니 조커 홀덤 1분 규칙", slides: TUTORIAL_SLIDES, force: true });
-    else if (window.Cozy && Cozy.howto) Cozy.howto("joker", "베니 조커 홀덤 하는 법", TUTORIAL_SLIDES.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
+    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "joker", title: "🃏 베니 조커 홀덤 1분 규칙", autoplay: false, steps: TUTORIAL_STEPS });
+    else if (window.Cozy && Cozy.howto) Cozy.howto("joker", "베니 조커 홀덤 하는 법", TUTORIAL_STEPS.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
   };
   function syncBgm() {
     if (!window.BennyBgm) return;

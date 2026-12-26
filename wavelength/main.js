@@ -7,10 +7,10 @@
   const sfx = k => { try { if (window.Cozy && Cozy.sfx) Cozy.sfx.play(k); } catch (e) {} };
   const toast = (m, ms = 2200) => { try { if (window.Cozy && Cozy.toast) Cozy.toast(m, ms); } catch (e) {} };
 
-  const TUTORIAL_SLIDES = [
-    { em: "🌊", title: "180° 스펙트럼 텔레파시!", body: "화면 양쪽에 '❄️ 차가운 ↔ 🔥 뜨거운' 같은 반대 개념이 나타나요. 셔터 아래 숨겨진 목표 각도를 마음으로 맞춰 보세요!" },
-    { em: "🔮", title: "초능력자의 한 마디 힌트", body: "초능력자만 비밀 목표 각도를 볼 수 있어요. 예: 목표가 75%라면 '갓 끓인 라면'처럼 절묘한 힌트를 던집니다." },
-    { em: "🎯", title: "4점 · 3점 · 2점 정밀 타격!", body: "요원들이 다이얼 바늘을 드래그해 맞힌 뒤 셔터를 열면 점수 공개! TV 중계 화면에서는 셔터가 열릴 때까지 목표가 100% 숨겨집니다." },
+  const TUTORIAL_STEPS = [
+    { tag: "STEP 1 · 180° 텔레파시", title: "양쪽 극단 사이의 감각을 맞춰요!", boardHtml: `<div style="font-size:40px;text-align:center">❄️ ◀ 🌊 180° ▶ 🔥</div>`, body: "화면 양쪽에 '❄️ 차가운 ↔ 🔥 뜨거운' 같은 반대 개념이 나타나요. 셔터 아래 숨겨진 목표 각도를 마음으로 맞춰 보세요!" },
+    { tag: "STEP 2 · 초능력자 힌트", title: "목표 각도를 보고 한 마디 힌트!", boardHtml: `<div style="font-size:38px;text-align:center">🔮 "갓 끓인 라면"</div>`, body: "초능력자만 비밀 목표 각도를 볼 수 있어요. 예: 목표가 75%라면 '갓 끓인 라면'처럼 절묘한 힌트를 던집니다." },
+    { tag: "STEP 3 · 셔터 오픈 & TV 중계", title: "4점 · 3점 · 2점 정밀 타격!", boardHtml: `<div style="font-size:36px;text-align:center">🎯 +4점 · 🔥 +3점 · 👍 +2점</div>`, body: "요원들이 다이얼 바늘을 드래그해 맞힌 뒤 셔터를 열면 점수 공개! TV 중계 화면에서는 셔터가 열릴 때까지 목표가 100% 숨겨집니다." },
   ];
 
   // BGM 동기화
@@ -31,8 +31,8 @@
   syncBgm();
 
   const openRules = () => {
-    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "wavelength", title: "베니 웨이브랭스 1분 규칙", slides: TUTORIAL_SLIDES, force: true });
-    else if (window.Cozy && Cozy.howto) Cozy.howto("wavelength", "베니 웨이브랭스 하는 법", TUTORIAL_SLIDES.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
+    if (window.Tutorial && Tutorial.open) Tutorial.open({ id: "wavelength", title: "🌊 베니 웨이브랭스 1분 규칙", autoplay: false, steps: TUTORIAL_STEPS });
+    else if (window.Cozy && Cozy.howto) Cozy.howto("wavelength", "베니 웨이브랭스 하는 법", TUTORIAL_STEPS.map(x => `<b>${x.title}</b> — ${x.body}`), { force: true });
   };
   if ($("inRulesBtn")) $("inRulesBtn").onclick = openRules;
 
@@ -145,10 +145,10 @@
     if (!G || (G.online && !G.isHost) || !G.st || G.st.phase === "over") return;
     const st = G.st;
 
-    // 온라인 2인 이상이면 사람이 조작; 혼자 또는 TV 관전일 때 AI 가 빈 역할 수행
+    // 온라인 2인 이상이면 사람이 조작; 혼자 또는 TV 관전 단독일 때만 AI 가 빈 역할 수행
     const humanIds = G.online ? G.order.filter(u => !G.watchUids.has(u)) : (G.watch ? [] : ["me"]);
-    const psychicIsAI = G.watch || (!G.online && G.soloRole === "operative") || (G.online && humanIds.length === 0);
-    const guesserIsAI = G.watch || (!G.online && G.soloRole === "psychic") || (G.online && humanIds.length === 1 && roleForUid(humanIds[0]) === "psychic");
+    const psychicIsAI = (!G.online && (G.watch || G.soloRole === "operative")) || (G.online && humanIds.length === 0);
+    const guesserIsAI = (!G.online && (G.watch || G.soloRole === "psychic")) || (G.online && humanIds.length <= 1);
 
     if (st.phase === "clue" && psychicIsAI) {
       aiTimer = setTimeout(() => {
@@ -445,6 +445,12 @@
   });
 
   // 채팅 & 리액션
+  function sendOnlineChat(nm, txt) {
+    if (!G || !G.online || !G.net) return;
+    const pkt = { t: "chat", n: nm, m: txt, from: G.myId };
+    if (G.isHost) { if (G.net.broadcast) G.net.broadcast(pkt, true); }
+    else { if (G.net.send) G.net.send(pkt, true); }
+  }
   $("chatForm").onsubmit = e => {
     e.preventDefault();
     const txt = $("chatInput").value.trim();
@@ -452,7 +458,7 @@
     $("chatInput").value = "";
     const nm = myDisplayName();
     addChat(nm, txt);
-    if (G.online && G.net) G.net.send({ t: "chat", n: nm, m: txt }, true);
+    sendOnlineChat(nm, txt);
   };
   $("reactBar").querySelectorAll("button").forEach(b => {
     b.onclick = () => {
@@ -461,7 +467,7 @@
       const nm = myDisplayName();
       addChat(nm, em);
       sfx("tap");
-      if (G.online && G.net) G.net.send({ t: "chat", n: nm, m: em }, true);
+      sendOnlineChat(nm, em);
     };
   });
 
@@ -503,11 +509,16 @@
       };
       syncPlayers();
       if (isHost) {
-        G.offs.push(G.net.on("players", () => { syncPlayers(); broadcastView(); renderAll(); }));
-        G.offs.push(G.net.on("msg", (m, from) => {
+        G.offs.push(G.net.on("players", () => { syncPlayers(); broadcastView(); renderAll(); scheduleAI(); }));
+        G.offs.push(G.net.on("msg", (from, m) => {
           if (!G || !m) return;
           if (m.t === "hello") { syncPlayers(); broadcastView(); return; }
-          if (m.t === "chat") { addChat(m.n, m.m); G.net.send({ t: "chat", n: m.n, m: m.m }, true); return; }
+          if (m.t === "chat") {
+            const nm = G.names[from] || m.n || "게스트";
+            addChat(nm, m.m);
+            if (G.net.broadcast) G.net.broadcast({ t: "chat", n: nm, m: m.m, from }, true);
+            return;
+          }
           const r = roleForUid(from);
           if (m.t === "clue" && r === "psychic") {
             const res = W.submitClue(G.st, m.text, G.names[from] || "초능력자");
@@ -526,7 +537,11 @@
       } else {
         G.offs.push(G.net.on("msg", m => {
           if (!G || !m) return;
-          if (m.t === "chat") { addChat(m.n, m.m); return; }
+          if (m.t === "chat") {
+            if (m.from && m.from === G.myId) return;
+            addChat(m.n, m.m);
+            return;
+          }
           if (m.t === "state") {
             G.remoteView = m.view;
             if (m.myRole) G.remoteRole = m.myRole;
@@ -555,7 +570,7 @@
     onStateChanged();
   }
 
-  function leaveGame() {
+  function leaveGame(fromArena = false) {
     clearTimers();
     if (G && G.offs) G.offs.forEach(f => { try { f(); } catch (e) {} });
     const wasOnline = !!(G && G.online);
@@ -565,14 +580,14 @@
     $("home").hidden = false;
     document.body.classList.remove("playing");
     if (window.Gate && Gate.setActivity) Gate.setActivity({ act: "lobby", room: "" });
-    if (wasOnline && window.ArenaUI) {
+    if (!fromArena && wasOnline && window.ArenaUI) {
       if (wasHost && ArenaUI.toLobby) ArenaUI.toLobby();
       else if (!wasHost && ArenaUI.leave) ArenaUI.leave();
     }
   }
 
-  if (window.Cozy && Cozy.backGuard) Cozy.backGuard($("backBtn"), leaveGame);
-  else $("backBtn").onclick = leaveGame;
+  if (window.Cozy && Cozy.backGuard) Cozy.backGuard($("backBtn"), () => leaveGame(false));
+  else $("backBtn").onclick = () => leaveGame(false);
 
   let soloRolePick = "operative";
   let modePick = "coop";
@@ -585,8 +600,8 @@
       min: 1,
       describe: n => n <= 1 ? "혼자 AI 초능력자·요원과 텔레파시 도전 (TV 중계 QR 가능)" : `${n}명이 돌아가며 초능력자가 되어 180° 다이얼을 맞혀요`,
       onStart: ctx => startSession({ net: ctx.net, role: ctx.role, watch: !!(ctx.net.players && ctx.net.players[ctx.net.uid] && ctx.net.players[ctx.net.uid].watch), soloRole: soloRolePick, mode: modePick }),
-      onLobby: () => leaveGame(),
-      onLeave: () => leaveGame(),
+      onLobby: () => leaveGame(true),
+      onLeave: () => leaveGame(true),
     }, extra || {});
   }
 
