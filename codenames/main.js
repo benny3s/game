@@ -102,7 +102,7 @@
     const turn = st.turn;
     // 현재 턴·단계를 사람이 조작해야 하는지 확인
     const hasHuman = (team, role) => {
-      if (!G.online) return team === 'R' && G.soloRole === role;
+      if (!G.online) return !G.watch && team === 'R' && G.soloRole === role;
       return Object.entries(G.roles).some(([uid, r]) => !uid.startsWith('ai_') && r.team === team && r.role === role);
     };
     const needRole = st.phase === 'clue' ? 'spymaster' : 'operative';
@@ -380,7 +380,9 @@
     const watch = !!opts.watch;
     const myId = isOnline ? opts.net.uid : 'me';
 
-    const players = isOnline ? (opts.net.players || {}) : { me: { name: myDisplayName() } };
+    const players = isOnline
+      ? (opts.net.players || {})
+      : { me: Object.assign({ name: myDisplayName() }, watch ? { watch: 1 } : {}) };
     const { roles, names } = assignRoles(players, myId, soloRole);
     const st = isHost ? C.createGame({ first: 'R' }) : null;
 
@@ -406,6 +408,7 @@
       if (isHost) {
         ON('msg', (uid, m) => {
           if (!m || !G || !G.st) return;
+          if (m.t === 'hello') { broadcastView(); return; }
           const r = G.roles[uid];
           if (!r) return;
           if (m.t === 'clue' && r.role === 'spymaster' && r.team === G.st.turn) {
@@ -419,6 +422,20 @@
             if (res.ok) onStateChanged();
           }
         });
+        ON('players', curPl => {
+          if (!G || !G.st || G.st.phase === 'over') return;
+          const map = curPl || {};
+          let changed = false;
+          for (const uid of Object.keys(G.roles)) {
+            if (!uid.startsWith('ai_') && !map[uid]) {
+              const nm = G.names[uid] || '참가자';
+              delete G.roles[uid];
+              addChat('', `🤖 ${nm} 님이 자리를 비워 AI가 이어서 진행해요.`);
+              changed = true;
+            }
+          }
+          if (changed) onStateChanged();
+        });
       } else {
         ON('msg', m => {
           if (!m || !G) return;
@@ -429,13 +446,14 @@
             renderAll();
           }
         });
+        try { G.net.send({ t: 'hello' }, true); } catch (e) {}
       }
     }
 
     $('home').hidden = true;
     $('play').hidden = false;
     document.body.classList.add('playing');
-    if (window.Gate && Gate.setActivity) Gate.setActivity(isOnline ? 'play' : 'solo', isOnline && G.net ? G.net.code : '');
+    if (window.Gate && Gate.setActivity) Gate.setActivity({ act: isOnline ? 'play' : 'solo', room: isOnline && G.net ? G.net.code : '' });
     if (window.BennyBgm && BennyBgm.on) BennyBgm.start('mystery');
 
     if (isHost) onStateChanged();
@@ -454,12 +472,16 @@
     clearTimers();
     if (G && G.offs) G.offs.forEach(f => { try { f(); } catch (e) {} });
     const wasOnline = !!(G && G.online);
+    const wasHost = !!(G && G.isHost);
     G = null;
     $('play').hidden = true;
     $('home').hidden = false;
     document.body.classList.remove('playing');
-    if (window.Gate && Gate.setActivity) Gate.setActivity('lobby', '');
-    if (wasOnline && window.ArenaUI && ArenaUI.toLobby) ArenaUI.toLobby();
+    if (window.Gate && Gate.setActivity) Gate.setActivity({ act: 'lobby', room: '' });
+    if (wasOnline && window.ArenaUI) {
+      if (wasHost && ArenaUI.toLobby) ArenaUI.toLobby();
+      else if (!wasHost && ArenaUI.leave) ArenaUI.leave();
+    }
   }
 
   if (window.Cozy && Cozy.backGuard) Cozy.backGuard($('backBtn'), leaveGame);
@@ -467,9 +489,8 @@
 
   // RoomUI 통합 로비 마운트
   let soloRolePick = 'operative';
-  function openOnline(extra) {
-    if (!window.ArenaUI) return toast('온라인 모듈을 불러오지 못했어요');
-    ArenaUI.open(Object.assign({
+  function makeArenaOpt(extra) {
+    return Object.assign({
       game: 'codenames',
       title: '🔤 베니 코드네임',
       max: 8,
@@ -478,7 +499,11 @@
       onStart: ctx => startSession({ net: ctx.net, role: ctx.role, watch: !!(ctx.net.players && ctx.net.players[ctx.net.uid] && ctx.net.players[ctx.net.uid].watch), soloRole: soloRolePick }),
       onLobby: () => leaveGame(),
       onLeave: () => leaveGame(),
-    }, extra || {}));
+    }, extra || {});
+  }
+  function openOnline(extra) {
+    if (!window.ArenaUI) return toast('온라인 모듈을 불러오지 못했어요');
+    ArenaUI.open(makeArenaOpt(extra));
   }
 
   if (window.RoomUI && RoomUI.mount) {
@@ -487,9 +512,10 @@
       title: '🔤 베니 코드네임',
       max: 8,
       min: 2,
+      defaultAi: 3,
+      allowHotseat: false,
       allowWatch: true,
-      defaultSeats: 4,
-      renderConfig(el) {
+      renderOptions(el) {
         el.innerHTML = `<div style="display:grid;gap:6px">
           <span style="font-size:12.5px;color:#94a3b8;font-weight:700">혼자 할 때 내 역할</span>
           <div class="seg" id="cnRoleSeg">
@@ -505,10 +531,22 @@
           };
         });
       },
-      onStartSolo: st => startSession({ soloRole: soloRolePick, watch: !!st.watch }),
-      onHostOnline: () => openOnline(),
-      onRules: openRules,
-      onRank: () => { if (window.GRank) GRank.open('codenames'); },
+      onLocalStart: st => startSession({ soloRole: soloRolePick, watch: !!st.meWatch }),
+      onOnlineHost: ({ watch, title, pw } = {}) => {
+        if (window.ArenaUI && ArenaUI.hostNow) ArenaUI.hostNow(makeArenaOpt(), { watch, title, pw });
+        else openOnline();
+      },
+      onJoinRoom: ({ game, code, watch }) => {
+        if (game === 'codenames' && window.ArenaUI && ArenaUI.joinNow) {
+          ArenaUI.joinNow(makeArenaOpt(), code, { watch });
+        } else if (window.RoomUI && RoomUI._core) {
+          location.href = RoomUI._core.roomNavUrl(game, code, watch, '../');
+        }
+      },
+      footerButtons: [
+        { id: 'cnRulesFoot', label: '❓ 하는 법', onClick: openRules },
+        { id: 'cnRankFoot', label: '🏆 랭킹 · 전적', onClick: () => { if (window.GRank) GRank.open('codenames'); } },
+      ],
     });
   }
 

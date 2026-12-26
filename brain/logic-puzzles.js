@@ -171,6 +171,17 @@
       return true;
     };
 
+    const cellOnExistingBridge = (r, c) => {
+      for (const [k, cnt] of Object.entries(solBridges)) {
+        if (!cnt) continue;
+        const [u, v] = k.split('-').map(Number);
+        const a = islands[u], b = islands[v];
+        if (a.r === b.r && r === a.r && c > Math.min(a.c, b.c) && c < Math.max(a.c, b.c)) return true;
+        if (a.c === b.c && c === a.c && r > Math.min(a.r, b.r) && r < Math.max(a.r, b.r)) return true;
+      }
+      return false;
+    };
+
     const crossesExisting = (a, b) => {
       for (const [k, cnt] of Object.entries(solBridges)) {
         if (!cnt) continue;
@@ -206,7 +217,7 @@
       const [dr, dc] = DIRS[Math.floor(rng() * 4)];
       const dist = 2 + Math.floor(rng() * (size - 2));
       const nr = base.r + dr * dist, nc = base.c + dc * dist;
-      if (!canPlace(nr, nc)) continue;
+      if (!canPlace(nr, nc) || cellOnExistingBridge(nr, nc)) continue;
       const cand = { id: islands.length, r: nr, c: nc, target: 0 };
       if (!pathClear(base, cand) || crossesExisting(base, cand)) continue;
       islands.push(cand);

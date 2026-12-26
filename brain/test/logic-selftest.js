@@ -28,12 +28,19 @@ test('Light Up detects bulb clash and gives valid hints', () => {
   assert(L.evalLightUp(st).lit[h.r][h.c]);
 });
 
-test('Hashi generator produces connected solvable planar puzzles across 15 seeds', () => {
-  for (let seed = 1; seed <= 15; seed++) {
+test('Hashi generator produces connected manually-playable planar puzzles across 50 seeds', () => {
+  for (let seed = 1; seed <= 50; seed++) {
     const st = L.createHashi(7, 10, seed * 313);
     assert(st.islands.length >= 6, 'too few islands: ' + st.islands.length);
     assert.strictEqual(L.evalHashi(st).solved, false);
-    st.bridges = { ...st.solBridges };
+    // 실제 사용자 클릭과 동일하게 toggleBridge로 모든 정답 다리를 수동 배치해 차단/교차 없음 검증
+    for (const [k, cnt] of Object.entries(st.solBridges)) {
+      const [u, v] = k.split('-').map(Number);
+      for (let t = 0; t < cnt; t++) {
+        const res = L.toggleBridge(st, u, v);
+        assert.strictEqual(res.ok, true, `seed ${seed} bridge ${k} blocked: ${res.err}`);
+      }
+    }
     const ev = L.evalHashi(st);
     assert.strictEqual(ev.solved, true, `seed ${seed} matched=${ev.matched}/${ev.total} conn=${ev.allConnected}`);
   }

@@ -207,41 +207,63 @@ function makePlayerCar() {
 const playerCar = makePlayerCar();
 scene.add(playerCar);
 
-// 트래픽·픽업·파티클 풀
+// 트래픽·픽업·파티클 풀 & 재사용 Geometry/Material 캐시 (WebGL 메모리 누수 방지)
 const trafficMeshes = new Map();
 const pickupMeshes = new Map();
 const sparks = [];
+const geoCache = new Map();
+const matCache = new Map();
+const boxGeo = (w, h, l) => {
+  const k = `${w.toFixed(2)}_${h.toFixed(2)}_${l.toFixed(2)}`;
+  if (!geoCache.has(k)) geoCache.set(k, new THREE.BoxGeometry(w, h, l));
+  return geoCache.get(k);
+};
+const trafficMat = color => {
+  const k = `t_${color}`;
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.32, emissive: color, emissiveIntensity: 0.18 }));
+  return matCache.get(k);
+};
+const SHARED_CABIN_MAT = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+const SHARED_TAIL_MAT = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const SHARED_PICKUP_GEO = new THREE.OctahedronGeometry(0.68, 0);
+const SHARED_PICKUP_MAT = {
+  shield: new THREE.MeshBasicMaterial({ color: 0x34d399 }),
+  nitro: new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+};
+const SHARED_SPARK_GEO = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+const sparkMat = color => {
+  const k = `s_${color}`;
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshBasicMaterial({ color }));
+  return matCache.get(k);
+};
 
 function makeTrafficMesh(c) {
   const g = new THREE.Group();
   const h = c.kind === 'truck' ? 1.45 : 0.62;
-  const mat = new THREE.MeshStandardMaterial({ color: c.color, metalness: 0.5, roughness: 0.32, emissive: c.color, emissiveIntensity: 0.18 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(c.w * 1.95, h, c.l * 1.95), mat);
+  const body = new THREE.Mesh(boxGeo(c.w * 1.95, h, c.l * 1.95), trafficMat(c.color));
   body.position.y = h / 2 + 0.25;
   g.add(body);
   if (c.kind !== 'truck') {
-    const top = new THREE.Mesh(new THREE.BoxGeometry(c.w * 1.5, 0.42, c.l * 0.95), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 }));
+    const top = new THREE.Mesh(boxGeo(c.w * 1.5, 0.42, c.l * 0.95), SHARED_CABIN_MAT);
     top.position.set(0, h + 0.42, 0.1);
     g.add(top);
   }
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(c.w * 1.6, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  const tail = new THREE.Mesh(boxGeo(c.w * 1.6, 0.14, 0.08), SHARED_TAIL_MAT);
   tail.position.set(0, 0.52, c.l * 0.98);
   g.add(tail);
   return g;
 }
 
 function makePickupMesh(pk) {
-  const mat = new THREE.MeshBasicMaterial({ color: pk.kind === 'shield' ? 0x34d399 : 0x38bdf8 });
-  const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), mat);
+  const mesh = new THREE.Mesh(SHARED_PICKUP_GEO, pk.kind === 'shield' ? SHARED_PICKUP_MAT.shield : SHARED_PICKUP_MAT.nitro);
   mesh.position.y = 1.05;
   return mesh;
 }
 
 function spawnSparks(x, z, color = 0xfde047, n = 16) {
-  const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-  const mat = new THREE.MeshBasicMaterial({ color });
+  const mat = sparkMat(color);
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(SHARED_SPARK_GEO, mat);
     m.position.set(x, 0.7, z);
     scene.add(m);
     sparks.push({ m, vx: (Math.random() - 0.5) * 14, vy: 3 + Math.random() * 7, vz: (Math.random() - 0.5) * 14, life: 0.55 });
@@ -286,8 +308,14 @@ function clearMeshes() {
   for (const sp of sparks.splice(0)) scene.remove(sp.m);
 }
 
+function resetInput() {
+  input.left = false; input.right = false; input.boost = false;
+  ['btnLeft', 'btnRight', 'btnNitro'].forEach(id => { const el = $(id); if (el) el.classList.remove('on'); });
+}
+
 function startRun(trackId = selectedTrack) {
   selectedTrack = trackId;
+  resetInput();
   clearMeshes();
   sim = Core.createSim({ track: selectedTrack });
   applyTrackTheme(sim.track);
@@ -297,13 +325,14 @@ function startRun(trackId = selectedTrack) {
   $('hudTop').hidden = false;
   $('hudNitro').hidden = false;
   $('touchPad').hidden = false;
-  if (window.Gate && Gate.setActivity) Gate.setActivity('solo', '');
+  if (window.Gate && Gate.setActivity) Gate.setActivity({ act: 'solo', room: '' });
   if (soundOn && window.BennyBgm) { if (!BennyBgm.on) BennyBgm.toggle(); BennyBgm.start('arcade'); }
   tone(330, 880, 0.22, 'triangle', 0.08);
 }
 
 function finishRun() {
   running = false;
+  resetInput();
   const sc = Math.round(sim.score);
   setBest(sim.track.id, sc);
   $('overTrack').textContent = sim.track.name;
@@ -313,7 +342,7 @@ function finishRun() {
   $('resMax').textContent = sim.maxKmh + ' km/h';
   $('overOv').hidden = false;
   $('touchPad').hidden = true;
-  if (window.Gate && Gate.setActivity) Gate.setActivity('lobby', '');
+  if (window.Gate && Gate.setActivity) Gate.setActivity({ act: 'lobby', room: '' });
   if (window.GRank && GRank.result) {
     try { GRank.result('neon3d', { mode: 'ai', res: sc >= 2500 ? 'w' : 'l', score: sc, tier: sim.track.id }); } catch (e) {}
   }
@@ -321,6 +350,7 @@ function finishRun() {
 
 function backToMenu() {
   running = false;
+  resetInput();
   sim = null;
   clearMeshes();
   $('hudTop').hidden = true;
@@ -329,10 +359,12 @@ function backToMenu() {
   $('overOv').hidden = true;
   $('menuOv').hidden = false;
   renderTrackMenu();
-  if (window.Gate && Gate.setActivity) Gate.setActivity('lobby', '');
+  if (window.Gate && Gate.setActivity) Gate.setActivity({ act: 'lobby', room: '' });
 }
 
-// ── 입력 바인딩 (키보드 + 터치) ──
+// ── 입력 바인딩 (키보드 + 터치 + 포커스 이탈 자동 초기화) ──
+window.addEventListener('blur', resetInput);
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetInput(); });
 window.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
   if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
