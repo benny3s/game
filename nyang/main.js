@@ -93,6 +93,7 @@
     b.style.gridTemplateRows = `repeat(${G.n},minmax(0,1fr))`;   // 칸이 늘 정사각형 (고양이가 든 줄만 커지지 않게)
     b.innerHTML = cellsHtml();
     ODD.board(G.n);
+    focusReg = -1; clearTimeout(focusRegT); hoverRC = "";
     drag = dragLast = dblMiss = null; lastTap = { k: -1, t: 0 };   // 옛 판의 끌기 · 두 번 톡 상태를 새 판에 들고 가지 않음
     paint();
   }
@@ -113,12 +114,59 @@
     }
     $("fish").innerHTML = Array.from({ length: G.maxMistakes }, (_, i) => `<span class="${i < G.mistakes ? "gone" : ""}">🐟</span>`).join("");
     $("hintBadge").hidden = !G.hints; $("hintBadge").textContent = G.hints;
-    // 색 묶음마다 동그라미: 그 묶음에 고양이를 놓으면 채워짐
+    // 색 묶음마다 동그라미: 그 묶음에 고양이를 놓으면 채워짐 (누르면 해당 구역 강조!)
     const doneReg = new Set([...G.cats].map(k => G.regionOf(k)));
     const left = G.n - G.cats.size;
     const face = on => mood === "sad" ? "😿" : G.won ? "😻" : on ? (left <= 2 ? "😸" : "😺") : "🐱";
-    $("catStrip").innerHTML = Array.from({ length: G.n }, (_, g) => `<i class="${doneReg.has(g) ? "on" : ""}${mood === "sad" ? " sad" : ""}" style="background:${NY.COLORS[g % NY.COLORS.length][0]}"><span>${face(doneReg.has(g))}</span></i>`).join("");
+    const perf = G.mistakes === 0 && G.cats.size > 0;
+    const statLbl = G.won ? "✨ 완성!" : `${G.cats.size}/${G.n}${perf ? " · ✨무실수" : ""}`;
+    $("catStrip").innerHTML = Array.from({ length: G.n }, (_, g) => `<i data-reg="${g}" title="눌러서 구역 위치 보기" class="${doneReg.has(g) ? "on" : ""}${mood === "sad" ? " sad" : ""}${focusReg === g ? " rfoc" : ""}" style="background:${NY.COLORS[g % NY.COLORS.length][0]}"><span>${face(doneReg.has(g))}</span></i>`).join("")
+      + `<span class="cs-stat${perf || G.won ? " perf" : ""}">${statLbl}</span>`;
   }
+  let focusReg = -1, focusRegT = 0;
+  $("catStrip").addEventListener("click", e => {
+    const it = e.target.closest("i[data-reg]");
+    if (!it || !G) return;
+    const g = +it.dataset.reg;
+    focusReg = focusReg === g ? -1 : g;
+    clearTimeout(focusRegT);
+    for (const el of $("board").children) {
+      el.classList.remove("reg-focus");
+      if (focusReg >= 0 && G.regionOf(+el.dataset.k) === focusReg) { void el.offsetWidth; el.classList.add("reg-focus"); }
+    }
+    paint();
+    if (focusReg >= 0) {
+      S("tap");
+      focusRegT = setTimeout(() => {
+        focusReg = -1;
+        for (const el of $("board").children) el.classList.remove("reg-focus");
+        if (G) paint();
+      }, 1900);
+    }
+  });
+  // PC 마우스 호버 시 가로·세로 줄 은은한 십자 가이드 (터치 입력 간섭 0)
+  let hoverRC = "";
+  $("board").addEventListener("pointerover", e => {
+    if (e.pointerType !== "mouse" || !G || G.over) return;
+    const cell = e.target.closest(".c"); if (!cell) return;
+    const k = +cell.dataset.k, r = Math.floor(k / G.n), c = k % G.n, key = `${r},${c}`;
+    if (hoverRC === key) return;
+    hoverRC = key;
+    for (const el of $("board").children) {
+      const ek = +el.dataset.k, er = Math.floor(ek / G.n), ec = ek % G.n;
+      el.classList.toggle("axis-hi", ek !== k && (er === r || ec === c));
+    }
+  });
+  $("board").addEventListener("pointerleave", () => {
+    if (!hoverRC) return;
+    hoverRC = "";
+    for (const el of $("board").children) el.classList.remove("axis-hi");
+  });
+  document.addEventListener("keydown", e => {
+    if (!G || G.over || $("play").hidden || document.querySelector(".overlay:not([hidden]), .arn-ov:not([hidden])")) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === "h" || e.key === "H") { const hb = $("hintBtn"); if (hb && !hb.disabled) hb.click(); }
+  });
   const stateKey = () => [...G.cats].join(",") + "|" + [...G.xs].sort().join(",") + "|" + [...G.bad].join(",");
 
   const S = (name, opt) => window.NYSND && NYSND.play(name, opt);
@@ -129,7 +177,14 @@
   function flashRegion(k) {
     const g = G.regionOf(k);
     for (const el of $("board").children) if (G.regionOf(+el.dataset.k) === g) bump(el, "flash");
-    bump($("board").children[k], "hop");
+    const tgt = $("board").children[k];
+    if (tgt) {
+      bump(tgt, "hop");
+      const ring = document.createElement("span");
+      ring.className = "paw-ring";
+      tgt.appendChild(ring);
+      setTimeout(() => ring.remove(), 580);
+    }
   }
   function comboPop(text) { const d = $("comboPop"); d.textContent = text; d.hidden = false; bump(d, "go"); clearTimeout(d._t); d._t = setTimeout(() => { d.hidden = true; }, 1100); }
   function celebrate() {

@@ -1394,24 +1394,59 @@
       if (window.Cozy && Cozy.sendReport) Cozy.sendReport('error', '(당구 그리기) ' + (e && e.message || e), { src: String((e && e.stack || '').split(/\n/)[1] || '').trim().slice(0, 200) });
     }
   }
+  // ── 타격·충돌·쿠션 시각 효과 파티클 풀 ──
+  const fxSparks = [];
+  const fxRings = [];
+  function addFxSpark(x, y, col, n = 8, spd = 0.9) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * TAU, v = (0.35 + Math.random() * 0.9) * spd;
+      fxSparks.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, col, life: 0.42, max: 0.42 });
+    }
+    if (fxSparks.length > 90) fxSparks.splice(0, fxSparks.length - 90);
+  }
+  function addFxRing(x, y, col, rMax = 0.11) {
+    fxRings.push({ x, y, col, rMax, life: 0.36, max: 0.36 });
+    if (fxRings.length > 24) fxRings.shift();
+  }
+  let lastFxNow = performance.now();
+
   function draw() {
     const ses = SES, s = ses.rp ? ses.rp.states[ses.rp.i] : ses.s, n = s.balls.length, R = V.V.T.R, ctx = V.ctx, now = performance.now();
+    const dtFx = Math.min(0.05, Math.max(0.001, (now - lastFxNow) / 1000));
+    lastFxNow = now;
     let pos = new Float32Array(2 * n), animFrame = -1, a = ses.anim;
     if (a) {
       const t = (now - a.start) / 1000 * a.fps * a.speed;
       if (t < 0) { const b = a.before.balls; for (let i = 0; i < n; i++) { pos[2 * i] = b[i].on ? b[i].x : NaN; pos[2 * i + 1] = b[i].on ? b[i].y : NaN; } if (a.act && a.act.place) { pos[2 * a.cue] = a.act.place[0]; pos[2 * a.cue + 1] = a.act.place[1]; } }
       else {
-        if (a.stroke) { a.stroke = false; sfx('cue', { p: a.act ? a.act.power : 0.5 }); }
+        if (a.stroke) {
+          a.stroke = false; a.cushCount = 0;
+          sfx('cue', { p: a.act ? a.act.power : 0.5 });
+          const cx = pos[2 * a.cue], cy = pos[2 * a.cue + 1];
+          if (isFinite(cx) && isFinite(cy)) { addFxSpark(cx, cy, '#93c5fd', 10, 0.75); addFxRing(cx, cy, 'rgba(147,197,253,.85)', 0.09); }
+        }
         const F = a.frames, k = Math.min(F.length - 1, Math.floor(t)), fr = Math.min(1, t - k), f0 = F[k], f1 = F[Math.min(F.length - 1, k + 1)];
         for (let j = 0; j < 2 * n; j++) { const v0 = f0[j], v1 = f1[j]; pos[j] = isNaN(v1) ? v0 : v0 + (v1 - v0) * fr; }
         animFrame = k;
-        // 사건 → 소리 · 포켓 빠짐
+        // 사건 → 소리 · 파티클 · 포켓 빠짐
         const evf = t * (60 / a.fps);
         while (a.ei < a.events.length && (a.events[a.ei].f60 != null ? a.events[a.ei].f60 : a.events[a.ei].f) <= evf) {
           const e = a.events[a.ei++];
-          if (e.k === 'b') sfx('clack', { v: e.v }); else if (e.k === 'c') sfx('cushion', { v: e.v });
-          else if (e.k === 'p') {
+          if (e.k === 'b') {
+            sfx('clack', { v: e.v });
+            const ax = pos[2 * e.a], ay = pos[2 * e.a + 1], bx = pos[2 * e.b], by = pos[2 * e.b + 1];
+            if (isFinite(ax) && isFinite(bx)) {
+              addFxSpark((ax + bx) / 2, (ay + by) / 2, '#fde047', e.v > 1.2 ? 11 : 6, Math.min(1.3, 0.55 + (e.v || 0.5) * 0.3));
+              addFxRing((ax + bx) / 2, (ay + by) / 2, 'rgba(253,224,71,.85)', 0.085);
+            }
+          } else if (e.k === 'c') {
+            sfx('cushion', { v: e.v });
+            if (e.a === a.cue) a.cushCount = (a.cushCount || 0) + 1;
+            const ax = pos[2 * e.a], ay = pos[2 * e.a + 1];
+            if (isFinite(ax) && isFinite(ay)) addFxRing(ax, ay, e.a === a.cue ? 'rgba(56,189,248,.85)' : 'rgba(255,255,255,.5)', 0.08);
+          } else if (e.k === 'p') {
             sfx('pocket'); const pk = B.geom(s.table).pockets[e.b];
+            if (pk) { addFxSpark(pk.x, pk.y, '#4ade80', 14, 1.0); addFxRing(pk.x, pk.y, 'rgba(74,222,128,.9)', 0.14); }
             let li = Math.min(F.length - 1, Math.max(0, Math.floor((e.f60 != null ? e.f60 : e.f) * a.fps / 60) - 1));   // 빠지기 바로 전 프레임
             while (li > 0 && isNaN(F[li][2 * e.a])) li--;
             const x = F[li][2 * e.a], y = F[li][2 * e.a + 1];
@@ -1448,9 +1483,9 @@
     };
     if (g) {
       const c0 = cuePos2(place);
-      line([c0, [g.fc.x, g.fc.y]], 'rgba(255,255,255,.75)', 1.6, [6, 5]);
-      line(g.after, g.long ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.6)', 1.6, [2, 4]);
-      if (g.obj) line(g.obj, 'rgba(253,224,71,.85)', 2, null);
+      line([c0, [g.fc.x, g.fc.y]], 'rgba(255,255,255,.82)', 1.8, [6, 5]);
+      line(g.after, g.long ? 'rgba(56,189,248,.76)' : 'rgba(255,255,255,.65)', g.long ? 1.9 : 1.6, [3, 4]);
+      if (g.obj) line(g.obj, 'rgba(253,224,71,.9)', 2.2, null);
     }
     // 🎞️ 복기 선생님: 실제로 친 길(흰 점선) · 추천 길(초록)
     if (ses.rp && ses.rp.coach) {
@@ -1467,9 +1502,42 @@
     // 포켓에 빠지는 공
     ses.sinking = ses.sinking.filter(k => now - k.t0 < 320);
     for (const k of ses.sinking) { const e = (now - k.t0) / 320; V.ball(k.i, k.x + (k.px - k.x) * e, k.y + (k.py - k.y) * e, 1 - e * 0.6, 1 - e * 0.55); }
-    if (g && g.fc.type === 'ball') {
+    // 충격파 링 · 스파크 파티클 렌더링
+    for (let i = fxRings.length - 1; i >= 0; i--) {
+      const rg = fxRings[i]; rg.life -= dtFx;
+      if (rg.life <= 0) { fxRings.splice(i, 1); continue; }
+      const p = 1 - rg.life / rg.max, q = V.toS(rg.x, rg.y);
+      ctx.save(); ctx.globalAlpha = (1 - p) * 0.9; ctx.strokeStyle = rg.col; ctx.lineWidth = 2.4 * (1 - p * 0.5);
+      ctx.beginPath(); ctx.arc(q[0], q[1], (R * 0.7 + rg.rMax * p) * V.V.s, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    for (let i = fxSparks.length - 1; i >= 0; i--) {
+      const sp = fxSparks[i]; sp.life -= dtFx;
+      if (sp.life <= 0) { fxSparks.splice(i, 1); continue; }
+      sp.x += sp.vx * dtFx; sp.y += sp.vy * dtFx; sp.vx *= 0.92; sp.vy *= 0.92;
+      const q = V.toS(sp.x, sp.y), al = sp.life / sp.max;
+      ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = sp.col;
+      ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(1.5, 3.2 * al), 0, TAU); ctx.fill(); ctx.restore();
+    }
+    // 3쿠션 실시간 쿠션 카운터 배지
+    if (a && s.mode === '3c' && a.cushCount > 0) {
+      ctx.save();
+      const bx = V.V.w / 2, by = Math.max(24, (V.V.felt ? V.V.felt[1] : 24) + 18);
+      const txt = a.cushCount >= 3 ? `🔥 ${a.cushCount} 쿠션!` : `💥 ${a.cushCount} 쿠션`;
+      ctx.font = '800 13px system-ui, sans-serif';
+      const tw = ctx.measureText(txt).width + 20;
+      ctx.fillStyle = a.cushCount >= 3 ? 'rgba(245,158,11,.92)' : 'rgba(15,23,42,.82)';
+      ctx.beginPath(); ctx.roundRect(bx - tw / 2, by - 13, tw, 26, 13); ctx.fill();
+      ctx.fillStyle = a.cushCount >= 3 ? '#1e1b4b' : '#7dd3fc';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx, by);
+      ctx.restore();
+    }
+    if (g && (g.fc.type === 'ball' || g.fc.type === 'cushion')) {
       const q = V.toS(g.fc.x, g.fc.y);
-      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(q[0], q[1], R * V.V.s, 0, TAU); ctx.stroke(); ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = g.fc.type === 'ball' ? 'rgba(255,255,255,.88)' : 'rgba(56,189,248,.85)';
+      ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.arc(q[0], q[1], R * V.V.s, 0, TAU); ctx.stroke();
+      ctx.restore();
     }
     // 프리볼 표시
     if (!a && !ses.rp && s.ballInHand && s.phase === 'play' && place) {

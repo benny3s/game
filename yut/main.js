@@ -147,7 +147,7 @@
   let SES = null;
   let FAST = 0;                       // 시험용: 움직임 시간 줄이기
   function newSession(cfg) {
-    const ses = { cfg, alive: true, timers: new Set(), waiters: [], offs: [], S: null, teams: [], seq: 0, busy: false, awaiting: null, awaitRemote: null, sent: false, ui: { kind: null, piece: null, act: null }, queue: Promise.resolve(), games: 0, wins: [], rdy: new Set(), joinPick: {}, turnT: 0, turnKey: '', turnLeft: null, goneAsk: null, drawReady: null };
+    const ses = { cfg, alive: true, timers: new Set(), waiters: [], offs: [], S: null, teams: [], seq: 0, busy: false, awaiting: null, awaitRemote: null, sent: false, ui: { kind: null, piece: null, act: null }, queue: Promise.resolve(), games: 0, wins: [], rdy: new Set(), joinPick: {}, turnT: 0, turnKey: '', turnLeft: null, goneAsk: null, drawReady: null, histThrows: [], bonusStreak: 0 };
     ses.wait = ms => new Promise((res, rej) => {
       if (!ses.alive) return rej(new Cancel());
       const t = setTimeout(() => { ses.timers.delete(t); if (ses.alive) res(); else rej(new Cancel()); }, Math.max(0, ms));
@@ -402,9 +402,12 @@
         tray += `<span class="w${can ? ' can' : ''}${can && ses.ui.piece === i ? ' sel' : ''}" data-t="${t}" data-i="${i}">${tm.em}</span>`;
       }
       const homes = Array.from({ length: S.k }, (_, i) => `<i class="${i < Y.homeCount(S, t) ? 'on' : ''}"></i>`).join('');
+      const progSum = S.pos[t].reduce((acc, p) => acc + (p === HOME ? 1 : p === WAIT ? 0 : p <= 20 ? Math.min(0.95, p / 21) : p === 21 ? 0.44 : p === 22 ? 0.52 : p === 23 ? 0.68 : p === 24 ? 0.74 : p === 25 ? 0.8 : p === 26 ? 0.58 : p === 27 ? 0.64 : p === 28 ? 0.82 : 0.9), 0);
+      const pct = Math.round((progSum / S.k) * 100);
       return `<div class="tcard${t === S.turn && S.phase !== 'end' ? ' turn' : ''}" style="--tc:${tm.color}">
-        <div class="av">${tm.em}</div><div class="nm">${esc(tm.name)}</div><div class="who">${esc(who)}</div>
+        <div class="av">${tm.em}</div><div class="nm">${esc(tm.name)}</div><div class="who">${esc(who)} · ${pct}%</div>
         <div class="row2"><div class="tray">${tray || '<span class="small" style="font-size:.75em">다 나갔어요</span>'}</div><div class="homes" title="집에 든 말">${homes}</div></div>
+        <div class="tprog" aria-hidden="true"><i style="width:${pct}%"></i></div>
         ${S.winner === t ? '<span class="crown">👑</span>' : ''}
       </div>`;
     }).join('');
@@ -731,6 +734,21 @@
 
   // 진동은 이 화면을 한 번이라도 누른 뒤에만 (안 누른 채 부르면 브라우저가 막고 오류를 남김)
   const buzz = ms => { try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; } catch (e) {} C.vibrate(ms); };
+  function spawnRing(node, cls) {
+    const xy = node === HOME ? HOME_XY : XY[node];
+    if (!xy) return;
+    const r = document.createElement('div');
+    r.className = 'fx-ring ' + cls;
+    r.style.left = xy[0] + '%';
+    r.style.top = xy[1] + '%';
+    $('board').appendChild(r);
+    setTimeout(() => r.remove(), 680);
+  }
+  function renderThrowHist(ses) {
+    let box = document.getElementById('yutThrowHist');
+    if (!box) { box = document.createElement('div'); box.id = 'yutThrowHist'; box.className = 'thist'; $('mat').appendChild(box); }
+    box.innerHTML = (ses.histThrows || []).slice(-5).map(k => `<span class="${k >= 4 ? 'hi' : k === 0 ? 'bd' : ''}">${NAMES[k]}</span>`).join('');
+  }
   async function animate(ses, prev, events) {
     for (const e of events) {
       if (!ses.alive) throw new Cancel();
@@ -739,20 +757,32 @@
         ses.lastBonus = false;
         await toss(ses, e.sticks);
         const k = e.kind;
+        ses.histThrows.push(k);
+        if (ses.histThrows.length > 8) ses.histThrows.shift();
+        renderThrowHist(ses);
         playResultSound(k);
-        showCall(CALL[k], CALLSUB[k], k >= 4 ? 'big' : k === 0 ? 'bad' : '');
-        if (k >= 4) buzz(30);
+        if (k >= 4) {
+          ses.bonusStreak = (ses.bonusStreak || 0) + 1;
+          const mat = $('mat'); mat.classList.remove('gold-flash'); void mat.offsetWidth; mat.classList.add('gold-flash');
+          try { if (window.confetti && !FAST) confetti({ particleCount: k === 5 ? 50 : 28, spread: 68, origin: { y: 0.62 } }); } catch (_) {}
+          showCall(CALL[k], ses.bonusStreak >= 2 ? `🔥 ${ses.bonusStreak}연속 보너스! 한 번 더!` : CALLSUB[k], 'big');
+          buzz(30);
+        } else {
+          showCall(CALL[k], CALLSUB[k], k === 0 ? 'bad' : '');
+        }
         renderPool(ses);
         await ses.wait(D(k >= 4 ? 900 : 650));
       } else if (e.type === 'bonus') {
         ses.lastBonus = true;
-        if (e.why === 'capture') { await ses.wait(D(150)); }
+        if (e.why === 'capture') { ses.bonusStreak = (ses.bonusStreak || 0) + 1; await ses.wait(D(150)); }
       } else if (e.type === 'move') {
         hideCall();
         await animMove(ses, e);
       } else if (e.type === 'capture') {
         sfx('catch');
-        popText(`${ses.teams[e.team].em} 잡았다!`);
+        const bd = $('board'); bd.classList.remove('hit-shake'); void bd.offsetWidth; bd.classList.add('hit-shake');
+        if (e.at != null) spawnRing(e.at, 'cap');
+        popText(`${ses.teams[e.team].em} 잡았다! 한 번 더!`);
         buzz(40);
         const els = e.pieces.map(i => ses.tokEl[e.victim][i]);
         await Promise.all(els.map(el => el.animate([
@@ -764,17 +794,22 @@
         await ses.wait(D(250));
       } else if (e.type === 'stack') {
         sfx('stack');
+        if (e.at != null) spawnRing(e.at, 'stk');
         popText(`업었다! ×${e.pieces.length}`, 'small');
         await ses.wait(D(380));
       } else if (e.type === 'home') {
         sfx('home');
+        spawnRing(HOME, 'hm');
+        try { if (window.confetti && !FAST) confetti({ particleCount: e.pieces.length > 1 ? 65 : 36, spread: 75, origin: { y: 0.55 } }); } catch (_) {}
         popText(e.pieces.length > 1 ? `${e.pieces.length}동사니 났다!` : '났다!');
         await ses.wait(D(420));
       } else if (e.type === 'forfeit') {
+        ses.bonusStreak = 0;
         showCall('쉬어 가요', e.kinds.includes(0) ? '빽도로 움직일 말이 없어요' : '움직일 수 있는 말이 없어요', 'bad');
         sfx('bad');
         await ses.wait(D(900));
       } else if (e.type === 'turn') {
+        ses.bonusStreak = 0;
         renderAll(ses);
         await announceTurn(ses);
       } else if (e.type === 'win') {
