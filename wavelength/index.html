@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1220">
+<title>베니 웨이브랭스 — 180° 텔레파시 스펙트럼 파티</title>
+<link rel="stylesheet" href="../common/cozy.css?v=17">
+<script src="../common/fit.js?v=1"></script>
+<script src="../common/backnav.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap wide" id="home">
+  <header class="top wl-top">
+    <h1><span aria-hidden="true">🌊</span> 베니 웨이브랭스</h1>
+    <div class="wl-top-acts">
+      <button type="button" class="wl-bgm-btn" id="bgmBtn" aria-pressed="true">🎵 BGM 켬</button>
+      <a href="../">게임 목록</a>
+    </div>
+  </header>
+
+  <section class="card wl-lobby-card">
+    <p class="lede wl-lede">초능력자가 숨겨진 <b>180° 스펙트럼 다이얼 목표</b>를 보고 던진 한 마디 힌트! 요원들이 바늘을 돌려 마음을 맞히는 거실 TV·스마트폰 텔레파시 파티 게임입니다.</p>
+    <div id="roomMount"></div>
+  </section>
+</div>
+
+<section class="play wide-split" id="play" hidden>
+  <div class="bar">
+    <button class="iconbtn" id="backBtn" type="button" aria-label="나가기">‹</button>
+    <div class="mid">
+      <span class="lbl" id="barTitle">🌊 베니 웨이브랭스</span>
+      <span class="t" id="barSub">1 / 7 라운드</span>
+    </div>
+    <div class="wl-bar-acts">
+      <div class="wl-scores" id="scorePill">🌊 0점</div>
+      <button class="iconbtn sm" id="inBgmBtn" type="button" data-icon-only="1" aria-label="배경음악" aria-pressed="true">🎵</button>
+      <button class="iconbtn sm" id="inRulesBtn" type="button" aria-label="하는 법">📖</button>
+      <button class="iconbtn sm wl-chat-mbtn" id="chatToggleBtn" type="button" aria-label="대화창" aria-expanded="false">💬</button>
+    </div>
+  </div>
+
+  <div class="wl-layout">
+    <main class="wl-stage">
+      <div class="wl-tvbanner" id="tvBanner" hidden>
+        <b>📺 TV 실시간 중계 모드</b>
+        <span>비밀 목표 영역은 셔터가 열릴 때까지 화면에 절대 노출되지 않습니다</span>
+      </div>
+
+      <div class="wl-status" id="statusBanner">
+        <span class="wl-phase-badge" id="phaseBadge">🔮 초능력자 출제 중</span>
+        <div class="wl-clue-display" id="clueDisplay">초능력자가 힌트를 준비하고 있어요…</div>
+      </div>
+
+      <div class="wl-dial-wrap">
+        <div class="wl-dial-card">
+          <svg id="dialSvg" class="wl-svg" viewBox="0 0 400 235" role="img" aria-label="180도 웨이브랭스 다이얼">
+            <defs>
+              <linearGradient id="wlArcBg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+                <stop offset="50%" stop-color="#6366f1" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#ec4899" stop-opacity="0.28"/>
+              </linearGradient>
+              <linearGradient id="wlShutterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <filter id="wlGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <!-- 외곽 반원 -->
+            <path d="M 32 204 A 168 168 0 0 1 368 204 Z" fill="url(#wlArcBg)" stroke="rgba(148,163,184,.35)" stroke-width="2"/>
+            <!-- 눈금 틱 -->
+            <g id="dialTicks"></g>
+            <!-- 비밀 목표 존 (셔터 아래 · 무누출 시 DOM 비움!) -->
+            <g id="targetLayer"></g>
+            <!-- 닫힌 셔터 커버 -->
+            <g id="shutterLayer">
+              <path d="M 36 204 A 164 164 0 0 1 364 204 Z" fill="url(#wlShutterGrad)" opacity="0.93" stroke="rgba(56,189,248,.32)" stroke-width="2"/>
+              <text x="200" y="136" text-anchor="middle" fill="#7dd3fc" font-size="14" font-weight="800" id="shutterTxt">🔒 비밀 목표 숨김 중</text>
+            </g>
+            <!-- 바늘 -->
+            <g id="needleGroup" filter="url(#wlGlow)">
+              <line id="needleLine" x1="200" y1="204" x2="200" y2="38" stroke="#f43f5e" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="200" cy="204" r="14" fill="#f43f5e" stroke="#fff" stroke-width="3"/>
+            </g>
+            <!-- 각도 표시 -->
+            <text x="200" y="228" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="700" id="angleReadout">90°</text>
+          </svg>
+        </div>
+
+        <div class="wl-spectrum">
+          <div class="wl-end left" id="specLeft">❄️ 아주 차가운</div>
+          <div class="wl-end-mid">◀ 스펙트럼 ▶</div>
+          <div class="wl-end right" id="specRight">🔥 아주 뜨거운</div>
+        </div>
+      </div>
+
+      <div class="wl-ctrl" id="ctrlPanel"></div>
+    </main>
+
+    <aside class="wl-side" id="sidePanel" aria-label="라운드 기록 및 대화">
+      <div class="wl-side-hd">
+        <b>📡 라운드 기록 · 💬 대화</b>
+        <button type="button" class="wl-side-x" id="chatCloseBtn" aria-label="닫기">✕</button>
+      </div>
+      <div class="wl-hist" id="histBox"></div>
+      <div class="wl-log" id="logBox" aria-live="polite"></div>
+      <div class="wl-reacts" id="reactBar" aria-label="빠른 리액션">
+        <button type="button" data-em="🤯">🤯</button>
+        <button type="button" data-em="🎯">🎯</button>
+        <button type="button" data-em="🔥">🔥</button>
+        <button type="button" data-em="🤔">🤔</button>
+        <button type="button" data-em="😂">😂</button>
+        <button type="button" data-em="👏">👏</button>
+      </div>
+      <form class="wl-chat-form" id="chatForm">
+        <input type="text" id="chatInput" maxlength="90" placeholder="텔레파시 토론 대화..." autocomplete="off">
+        <button type="submit" class="btn primary">전송</button>
+      </form>
+    </aside>
+  </div>
+</section>
+
+<script src="../common/gate.js?v=27"></script>
+<script src="../common/cozy.js?v=13"></script>
+<script src="../common/bgm.js?v=1"></script>
+<script src="../common/tutorial.js?v=2"></script>
+<script src="../common/me.js?v=20"></script>
+<script src="../common/rank.js?v=18"></script>
+<script src="../common/arena-mock.js?v=12"></script>
+<script src="../common/arena.js?v=19"></script>
+<script src="../common/arena-ui.js?v=24"></script>
+<script src="../common/social.js?v=2"></script>
+<script src="../common/room-ui.js?v=4"></script>
+<script src="core.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body>
+</html>
