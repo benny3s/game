@@ -130,7 +130,10 @@
     $('hKind').textContent = C.isCarousel(s) ? '회전목마' : C.isPvE(s) ? 'PvE' : '';
     $('hHp').textContent = pl.hp;
     $('hGold').textContent = pl.gold;
-    $('hInt').textContent = '+' + C.interestOf(R, pl.gold) + ' 이자';
+    const interest = C.interestOf(R, pl.gold);
+    $('hInt').textContent = '+' + interest + ' 이자';
+    const orbs = $('hOrbs');
+    if (orbs) [...orbs.children].forEach((sp, idx) => sp.classList.toggle('on', idx < interest));
     $('hLvl').textContent = pl.lvl;
     $('hXp').textContent = pl.lvl >= R.maxLevel ? 'MAX' : pl.xp + '/' + R.xpNeed[pl.lvl + 1];
     $('hStreak').textContent = pl.streak > 0 ? pl.streak + '연승' : pl.streak < 0 ? -pl.streak + '연패' : '-';
@@ -173,14 +176,16 @@
       bn.appendChild(e);
     });
 
-    // 참가자
+    // 참가자 (체력바 포함)
     const ol = $('players'); ol.innerHTML = '';
+    const maxHp = R.startHp || 100;
     const order = s.players.map((x, q) => q).sort((a, b) => (s.players[b].alive - s.players[a].alive) || (s.players[b].hp - s.players[a].hp));
     for (const q of order) {
       const x = s.players[q], li = document.createElement('li');
+      const hpPct = Math.max(0, Math.min(100, Math.round((x.hp / maxHp) * 100)));
       li.className = (q === p ? 'me ' : '') + (x.alive ? '' : 'dead') + (s.phase === 'plan' && s.turn === q ? ' turn' : '');
       const who = seats[q] === 'human' ? NAMES[0] : NAMES[q] + ' <small>' + (STYLE_KO[seats[q]] || '') + '</small>';
-      li.innerHTML = `<span>${who}</span><span>${x.alive ? '❤️' + x.hp : x.place + '등'}</span><span>Lv${x.lvl} · 💰${x.gold} · 힘 ${C.strength(s, x).toFixed(0)}</span>`;
+      li.innerHTML = `<span>${who}</span><span>${x.alive ? '❤️' + x.hp : x.place + '등'}</span><div class="hpbar${hpPct <= 30 ? ' low' : ''}"><i style="width:${x.alive ? hpPct : 0}%"></i></div><span class="pmeta">Lv${x.lvl} · 💰${x.gold} · 힘 ${C.strength(s, x).toFixed(0)}</span>`;
       ol.appendChild(li);
     }
 
@@ -195,20 +200,34 @@
   function nm(q) { return q === 0 && !watch ? '나' : NAMES[q]; }
   function drawLog() {
     const ul = $('log');
+    const bn = $('acBanner');
     while (lastLog < s.log.length) {
       const rec = s.log[lastLog++], p = me();
       for (const f of rec.fights) {
         if (f[0] !== p && f[1] !== p) continue;
         const li = document.createElement('li');
-        if (f[1] < 0) li.textContent = `${rec.r} PvE ${f[2] ? '승리 (+아이템 +골드)' : '패배 −' + f[3]}`;
-        else {
+        if (f[1] < 0) {
+          li.textContent = `${rec.r} PvE ${f[2] ? '승리 (+아이템 +골드)' : '패배 −' + f[3]}`;
+          if (bn) { bn.hidden = false; bn.className = 'ac-banner ' + (f[2] ? 'win' : 'lose'); bn.textContent = f[2] ? `🎁 ${rec.r} PvE 승리! 보상 획득` : `💥 ${rec.r} PvE 패배 (−${f[3]} HP)`; }
+        } else {
           const meA = f[0] === p, won = meA ? f[2] === 1 : f[2] === 0, opp = meA ? f[1] : f[0];
           li.textContent = `${rec.r} vs ${nm(opp)}${f[4] ? '(유령)' : ''} ${won ? '승리' : '패배 −' + f[3]}`;
           li.className = won ? 'win' : 'lose';
+          if (bn) {
+            const st = s.players[p].streak;
+            bn.hidden = false;
+            bn.className = 'ac-banner ' + (won ? 'win' : 'lose');
+            bn.textContent = won
+              ? `⚔️ ${rec.r} vs ${nm(opp)} 승리!${st >= 2 ? ` 🔥 ${st}연승 중` : ''}`
+              : `💥 ${rec.r} vs ${nm(opp)} 패배 (−${f[3]} HP)`;
+          }
         }
         ul.prepend(li);
       }
-      if (!rec.fights.length) { const li = document.createElement('li'); li.textContent = rec.r + ' 회전목마 (+유닛 +아이템)'; ul.prepend(li); }
+      if (!rec.fights.length) {
+        const li = document.createElement('li'); li.textContent = rec.r + ' 회전목마 (+유닛 +아이템)'; ul.prepend(li);
+        if (bn) { bn.hidden = false; bn.className = 'ac-banner'; bn.textContent = `🎠 ${rec.r} 회전목마 완료 (+유닛 · +아이템)`; }
+      }
     }
     while (ul.children.length > 30) ul.lastChild.remove();
   }

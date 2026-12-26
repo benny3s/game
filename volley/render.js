@@ -617,6 +617,25 @@
 
       const cats = s.cats.map((c, i) => { const p = prev.c[i] || [c.x, c.y]; return { c, x: ip(p[0], c.x), y: ip(p[1], c.y) }; });
       const bx = ip(prev.b[0], s.ball.x), by = ip(prev.b[1], s.ball.y);
+      // 공 예상 낙하지점 🎯 링 (하늘에서 떨어질 때 미리 위치 감 잡기)
+      if (s.phase === 'play' && by > C.BALL_R + 18) {
+        let px = s.ball.x, py = s.ball.y, pvx = s.ball.vx, pvy = s.ball.vy;
+        for (let step = 0; step < 90 && py > C.BALL_R; step++) {
+          pvy -= C.GRAV; px += pvx; py += pvy;
+          if (px < C.BALL_R) { px = C.BALL_R; pvx = Math.abs(pvx); }
+          else if (px > C.W - C.BALL_R) { px = C.W - C.BALL_R; pvx = -Math.abs(pvx); }
+        }
+        const urg = clamp(1 - (by - C.BALL_R) / 420, 0.22, 0.95);
+        const pulse = 1 + 0.14 * Math.sin(time * 12);
+        const rx = (18 + (1 - urg) * 14) * k * pulse, ry = rx * 0.26;
+        ell(g, X(px), Y(0), rx, ry);
+        g.strokeStyle = `rgba(255,107,53,${0.25 + 0.55 * urg})`;
+        g.lineWidth = Math.max(1.5, 2.4 * k);
+        g.stroke();
+        ell(g, X(px), Y(0), rx * 0.45, ry * 0.45);
+        g.fillStyle = `rgba(255,148,102,${0.18 + 0.3 * urg})`;
+        g.fill();
+      }
       // 그림자 (높을수록 작고 옅게)
       for (const q of cats) {
         const hh = clamp(q.y / 420, 0, 0.7), wide = q.c.dive > 0 ? 1.35 : 1;
@@ -680,6 +699,24 @@
       }
       if (parts.length > 260) parts.splice(0, parts.length - 260);
 
+      // 랠리 콤보 콜아웃 (3회 이상 랠리 시 하늘 중앙에 불꽃 배지)
+      if (s.phase === 'play' && s.rally >= 3) {
+        const hot = s.rally >= 8;
+        const rfs = Math.max(13, Math.round((hot ? 20 : 17) * k));
+        const txt = hot ? `🔥 ${s.rally} SUPER RALLY!` : `⚡ ${s.rally} RALLY`;
+        g.save();
+        g.font = `900 ${rfs}px Jua, "IBM Plex Sans KR", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        const tw = g.measureText(txt).width + rfs * 1.1, th = rfs * 1.45;
+        const rx = X(C.NET_X), ry = topInset + th * 0.85;
+        rrect(g, rx - tw / 2, ry - th / 2, tw, th, th / 2);
+        g.fillStyle = hot ? 'rgba(220,38,38,.88)' : 'rgba(234,88,12,.82)';
+        g.fill();
+        g.strokeStyle = '#fef08a'; g.lineWidth = Math.max(1.5, 2 * k); g.stroke();
+        g.fillStyle = '#fff';
+        g.fillText(txt, rx, ry + 1);
+        g.restore();
+      }
       // 공이 화면 위로 나가면 위쪽 끝에 작은 표시
       if (by - C.BALL_R > cam.top) {
         const ax = clamp(X(bx), 16, w - 16), hgt = by - cam.top, sc = clamp(1 - hgt / 700, 0.55, 1);

@@ -1202,7 +1202,9 @@
     let used = 0;
     for (const g of a.groups) used += g.length;
     $("meCount").textContent = "내 타일 " + hand.length + "장";
-    $("meGroups").textContent = a.groups.length ? "묶음 " + a.groups.length + "개 · " + used + "장" : "아직 묶음이 없어요";
+    $("meGroups").textContent = a.groups.length
+      ? `🧩 묶음 ${a.groups.length}개 · 완성 ${used}/14장`
+      : "🧩 완성 0/14장 · 묶음을 모아 보세요";
   }
 
   function renderRack(flip) {
@@ -1553,6 +1555,20 @@
     };
     $("rack").addEventListener("pointerdown", onRackDown);
     $("arrangeBtn").onclick = arrangeRack;
+    if ($("colorSortBtn")) $("colorSortBtn").onclick = () => {
+      if (!G || !G.st) return;
+      G.rack = G.rack.slice().sort((a, b) => {
+        const ta = Cube.tile(a), tb = Cube.tile(b);
+        const wa = Cube.isWild(G.st, a) ? 1 : 0, wb = Cube.isWild(G.st, b) ? 1 : 0;
+        if (wa !== wb) return wa - wb;
+        if (ta.c !== tb.c) return ta.c - tb.c;
+        return ta.v - tb.v;
+      });
+      G.sel = null;
+      G.hintId = null;
+      renderRack(true);
+      sfx.play("flip");
+    };
     $("sortBtn").onclick = sortByNumber;
     $("coverBtn").onclick = revealCover;
     $("coverMenu").onclick = () => goMenu();

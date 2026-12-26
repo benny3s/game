@@ -543,11 +543,15 @@
         else { g.strokeStyle = r.c; g.lineWidth = 0.12; g.beginPath(); g.arc(r.x, r.y, rr, 0, TAU); g.stroke(); }
         g.globalAlpha = 1;
       }
-      // 머리 (아래쪽에 있는 것을 나중에 → 겹칠 때 자연스럽게)
+      // 머리 (아래쪽에 있는 것을 나중에 → 겹칠 때 자연스럽게) + 현재 영토 1등 왕관 표시
+      let leader = -1, leaderArea = 16;
+      if (st && st.area) {
+        for (let i = 0; i < NP; i++) if (st.players[i].alive && st.area[i] > leaderArea) { leaderArea = st.area[i]; leader = i; }
+      }
       const order = [];
       for (let i = 0; i < NP; i++) if (P[i].alive && st.players[i].alive && P[i].cx > L - 2 && P[i].cx < R + 2 && P[i].cy > T - 2 && P[i].cy < B + 2) order.push(i);
       order.sort((a, b) => P[a].cy - P[b].cy);
-      for (const i of order) drawHead(g, i, alpha, dt);
+      for (const i of order) drawHead(g, i, alpha, dt, i === leader);
       // 크레파스 조각 · 반짝이
       for (let i = parts.length - 1; i >= 0; i--) {
         const pt = parts[i], t = rt - pt.t0;
@@ -680,7 +684,7 @@
       }
       return s;
     }
-    function drawHead(g, i, alpha, dt) {
+    function drawHead(g, i, alpha, dt, isLeader) {
       const q = P[i], h = headPos(i, alpha);
       // 보는 쪽을 부드럽게
       const d = DIR[q.dir], e = 1 - Math.exp(-dt * 16);
@@ -693,12 +697,29 @@
       const bt = rt - q.blinkT, blink = bt < 0.16 ? 1 - Math.abs(bt - 0.08) / 0.08 : 0;
       const mood = rt - q.happyT < 0.6 ? 1 : (i === me && danger) ? 2 : 0;
       const bob = Math.sin(rt * 9 + i * 1.7) * 0.035, r = HEAD_R * s, x = h[0], y = h[1] - 0.08 + bob;
+      if (i === me && danger) {
+        g.save();
+        g.strokeStyle = `rgba(244,63,94,${0.45 + 0.35 * Math.sin(rt * 16)})`;
+        g.lineWidth = 0.14;
+        g.beginPath(); g.arc(x, y, r * (1.25 + 0.15 * Math.sin(rt * 16)), 0, TAU); g.stroke();
+        g.restore();
+      }
       g.fillStyle = 'rgba(91,70,54,0.2)';
       g.beginPath(); g.ellipse(x, y + r * 0.86, r * 0.86, r * 0.3, 0, 0, TAU); g.fill();
       const sp2 = faceSprite(animals[i], mood, q.lx, q.ly, blink), k = r / sp2.r;
       g.save(); g.translate(x, y); g.rotate(q.lx * 0.08); g.scale(k * sx, k * sy);
       g.drawImage(sp2.c, -sp2.cx, -sp2.cy);
       g.restore();
+      if (isLeader) {
+        g.save();
+        g.translate(x, y - r * 1.12 + Math.sin(rt * 5) * 0.05);
+        g.fillStyle = '#fbbf24'; g.strokeStyle = '#92400e'; g.lineWidth = 0.07;
+        g.beginPath();
+        g.moveTo(-0.34, 0.12); g.lineTo(-0.4, -0.2); g.lineTo(-0.14, -0.02); g.lineTo(0, -0.28);
+        g.lineTo(0.14, -0.02); g.lineTo(0.4, -0.2); g.lineTo(0.34, 0.12); g.closePath();
+        g.fill(); g.stroke();
+        g.restore();
+      }
     }
 
     // ── 작은 지도

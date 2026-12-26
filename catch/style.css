@@ -1,6 +1,7 @@
 /* 베니캐치 — 베니스트레이션(draw/style.css) 위에 이 게임 것만 더함 */
-.task b.hint{letter-spacing:.22em;font-size:clamp(24px,7vw,34px)}
-.picks .pick{font-size:clamp(20px,5.4vw,26px)}
+.task b.hint{letter-spacing:.26em;font-size:clamp(24px,7vw,36px);display:inline-block;padding:4px 16px;border-radius:12px;background:rgba(124,92,255,.22);border:1.5px solid rgba(167,139,250,.55);color:#fde68a;text-shadow:0 2px 10px rgba(124,92,255,.45)}
+.picks .pick{font-size:clamp(20px,5.4vw,26px);transition:transform .12s,border-color .14s}
+.picks .pick:hover{transform:translateY(-2px);border-color:#fde047}
 
 /* 채팅 (맨 아래가 최신) */
 .clog{flex:none;height:78px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font:400 14px/1.35 var(--text);color:var(--ink)}

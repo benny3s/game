@@ -7,7 +7,7 @@
 <title>롤토체스</title>
 <link rel="stylesheet" href="../common/cozy.css?v=15">
 <script src="../common/backnav.js?v=3"></script>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="app">
@@ -68,7 +68,7 @@
       <button class="iconbtn" id="backBtn" aria-label="나가기">‹</button>
       <div class="hudItem"><small>라운드</small><b id="hRound">2-1</b><i id="hKind"></i></div>
       <div class="hudItem"><small>체력</small><b id="hHp">60</b></div>
-      <div class="hudItem gold"><small>골드</small><b id="hGold">0</b><i id="hInt"></i></div>
+      <div class="hudItem gold"><small>골드</small><b id="hGold">0</b><i id="hInt"></i><div class="int-orbs" id="hOrbs" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div></div>
       <div class="hudItem"><small>레벨</small><b id="hLvl">3</b><i id="hXp"></i></div>
       <div class="hudItem"><small>연승/연패</small><b id="hStreak">-</b></div>
       <div class="hudItem"><small>힘</small><b id="hPow">0</b><i id="hRank"></i></div>
@@ -76,13 +76,14 @@
 
     <div class="main">
       <div class="left">
+        <div class="ac-banner" id="acBanner" hidden></div>
         <div class="hint" id="hint" hidden></div>
         <h3>상점 <span class="odds" id="odds"></span></h3>
         <div class="shop" id="shop"></div>
         <div class="acts">
-          <button id="rollBtn">🔄 새로고침 <small>2</small></button>
-          <button id="xpBtn">⬆️ 경험치 <small>4</small></button>
-          <button id="endBtn" class="primary">⚔️ 준비 끝</button>
+          <button id="rollBtn">🔄 새로고침 <small>2 · [D]</small></button>
+          <button id="xpBtn">⬆️ 경험치 <small>4 · [F]</small></button>
+          <button id="endBtn" class="primary">⚔️ 준비 끝 <small>[Space]</small></button>
         </div>
         <h3>보드 <span id="boardCnt"></span></h3>
         <div class="units board" id="board"></div>
@@ -118,6 +119,6 @@
 <script src="set18.js?v=1"></script>
 <script src="core.js?v=1"></script>
 <script src="ai.js?v=1"></script>
-<script src="main.js?v=2"></script>
+<script src="main.js?v=3"></script>
 </body>
 </html>

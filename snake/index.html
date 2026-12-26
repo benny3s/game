@@ -40,13 +40,13 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{padding:0}
 #cv{position:fixed;inset:0;width:100vw;height:calc(100dvh - var(--gap-b,0px));display:block;touch-action:none;background:#0b0e12}
 .hud{position:fixed;pointer-events:none;font-size:12.5px;color:#cfd8d4;text-shadow:0 1px 2px #000}
-#lb{right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);min-width:170px}
-#lb b{display:block;font-size:14px;margin-bottom:3px;color:#fff}
-#lb ol{margin:0;padding-left:20px;font:500 12px/1.45 var(--mono)}
-#lb li.me{color:var(--me)}
-#mini{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--gap-b,0px) + 10px);width:120px;height:120px;pointer-events:none}
-#me{right:10px;top:150px;text-align:right;font:500 13px/1.5 var(--mono)}
-#me b{color:#fff;font-size:16px}
+#lb{right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);min-width:176px;background:rgba(7,22,19,.8);border:1px solid rgba(60,200,160,.28);border-radius:12px;padding:8px 10px;backdrop-filter:blur(6px)}
+#lb b{display:block;font-size:13px;margin-bottom:4px;color:#6ee7b7;letter-spacing:.02em}
+#lb ol{margin:0;padding-left:20px;font:600 12px/1.45 var(--mono)}
+#lb li.me{color:var(--me);font-weight:800}
+#mini{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--gap-b,0px) + 10px);width:120px;height:120px;pointer-events:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.55))}
+#me{right:10px;top:164px;text-align:right;font:600 12.5px/1.5 var(--mono);background:rgba(7,22,19,.78);border:1px solid rgba(255,214,102,.28);border-radius:10px;padding:5px 10px}
+#me b{color:#fde047;font-size:16px}
 #room{left:12px;top:calc(env(safe-area-inset-top,0px) + 8px);pointer-events:auto}
 #timer{left:50%;top:calc(env(safe-area-inset-top,0px) + 46px);transform:translateX(-50%);text-align:center;font:600 15px/1.4 var(--mono);color:#fff}
 body.playing #czBug{display:none}   /* 화면 전체가 조종 칸: 문제 알리기 손잡이가 손가락에 걸리지 않게 (메뉴에선 보임) */
@@ -55,8 +55,8 @@ body.playing #czBug{display:none}   /* 화면 전체가 조종 칸: 문제 알�
 .topbtn .btn{padding:6px 10px;font-size:12px;background:rgba(6,24,20,.85)}
 #joy{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);pointer-events:none;z-index:3}
 #joy>i{position:absolute;left:16px;top:16px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6)}
-#boost{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--gap-b,0px) + 150px);width:84px;height:84px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%;border:2px solid rgba(255,214,102,.6);background:rgba(255,214,102,.15);color:var(--me);font:700 14px var(--sans);z-index:4;touch-action:none}
-#boost.on{background:rgba(255,214,102,.45)}
+#boost{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--gap-b,0px) + 150px);width:84px;height:84px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%;border:2px solid rgba(255,214,102,.78);background:radial-gradient(circle at 35% 30%,rgba(255,214,102,.32),rgba(245,158,11,.14));color:#fef08a;font:800 14px var(--sans);z-index:4;touch-action:none;box-shadow:0 0 18px rgba(251,191,36,.28)}
+#boost.on{background:radial-gradient(circle at 35% 30%,rgba(255,230,128,.75),rgba(245,158,11,.45));transform:scale(.95);box-shadow:0 0 26px rgba(251,191,36,.65)}
 
 /* ── 겹창: 첫 메뉴는 다른 게임 첫 화면처럼 한 장(.page), 죽음·멈춤·결과는 cozy 의 .overlay 창, 친구랑은 ArenaUI 창 ── */
 .page{position:fixed;inset:0;z-index:10;overflow:auto;background:var(--bg-grad);padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
@@ -210,7 +210,7 @@ body.playing #czBug{display:none}   /* 화면 전체가 조종 칸: 문제 알�
 <script src="../common/cozy.js?v=13"></script>
 <script src="../common/glog.js?v=7"></script>
 <script src="core.js?v=25"></script>
-<script src="render.js?v=24"></script>
+<script src="render.js?v=25"></script>
 <script src="ac.js?v=24"></script>
 <script src="../common/me.js?v=17"></script>
 <script src="../common/rank.js?v=12"></script>

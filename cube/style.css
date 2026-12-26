@@ -94,14 +94,15 @@ body.playing .wcenter,body.playing .wcenter .wmsg{color:#ccfbf1}
 .rackwrap.compact .rack{width:auto;background:none;box-shadow:none;padding:0;min-height:0}
 .rackwrap.compact .tile{--tw:min(7.4vw,30px)}
 
-/* 타일 */
-.tile{position:relative;width:var(--tw);height:calc(var(--tw)*1.3);border-radius:calc(var(--tw)*.2);background:linear-gradient(180deg,#fffefa,#f8ecda);box-shadow:0 2px 0 var(--tileedge),0 2px 5px rgba(120,85,60,.18),inset 0 1px 0 #fff;display:grid;place-items:center;color:var(--c,var(--ink));font:calc(var(--tw)*.52)/1 var(--round);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s,opacity .15s;flex:none;overflow:visible}
-.tile b{font:inherit;font-weight:400}
-.tile .dot{position:absolute;top:4px;right:5px;width:4px;height:4px;border-radius:50%;background:var(--c);opacity:.5}
-.tile.t0{--c:var(--coral)}
-.tile.t1{--c:var(--mint)}
-.tile.t2{--c:var(--gold)}
-.tile.t3{--c:var(--lav)}
+/* 타일 — 3D 상아빛 베벨 · 선명한 색 대비 · 촉감 호버 */
+.tile{position:relative;width:var(--tw);height:calc(var(--tw)*1.3);border-radius:calc(var(--tw)*.22);background:linear-gradient(180deg,#ffffff 0%,#faf0de 82%,#eedec4 100%);box-shadow:0 3px 0 #bfa07a,0 4px 8px rgba(0,0,0,.32),inset 0 1px 0 #fff;display:grid;place-items:center;color:var(--c,var(--ink));font:800 calc(var(--tw)*.53)/1 var(--round);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s,opacity .15s;flex:none;overflow:visible}
+.tile:hover:not(.dragsrc){transform:translateY(-3px)}
+.tile b{font:inherit;font-weight:800;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.tile .dot{position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--c);opacity:.78}
+.tile.t0{--c:#dc2626}
+.tile.t1{--c:#0f766e}
+.tile.t2{--c:#d97706}
+.tile.t3{--c:#6d28d9}
 .tile.cat{font-size:calc(var(--tw)*.6)}
 .tile.cat .dot{display:none}
 .tile.wild{box-shadow:0 0 0 2px #ffd36e,0 0 10px rgba(245,185,66,.55),0 2px 0 var(--tileedge)}

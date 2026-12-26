@@ -39,10 +39,17 @@
       this.cv = canvas; this.ctx = canvas.getContext('2d');
       canvas.width = W * K; canvas.height = H * K;                                 // 속은 2배로 (폰 화면 선명하게), 그리는 좌표는 늘 논리 600×450
       this.ctx.setTransform(K, 0, 0, K, 0, 0);
-      this.strokes = []; this.cur = null; this.pid = null; this.sm = null;
+      this.strokes = []; this.redoStack = []; this.cur = null; this.pid = null; this.sm = null;
       this.color = 0; this.size = 1; this.eraser = false; this.locked = false;
       this.onChange = o.onChange || null; this.onLimit = o.onLimit || null;
       this.redraw();
+      this._onKey = e => {
+        if (this.locked || (!e.ctrlKey && !e.metaKey)) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) { if (this.undo()) e.preventDefault(); }
+        else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (this.redo()) e.preventDefault(); }
+      };
+      window.addEventListener('keydown', this._onKey);
       const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / (r.width || W), (e.clientY - r.top) * H / (r.height || H)]; };
       const down = e => {
         if (this.locked || this.cur || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -68,6 +75,7 @@
     get width() { return (this.eraser ? D.ERASER_SIZES : D.SIZES)[this.size]; }
     begin(p) {
       if (this.strokes.length >= D.MAX_STROKES) { if (this.onLimit) this.onLimit(); return; }
+      this.redoStack = [];
       this.cur = { c: this.c, s: this.size, p: [p] }; this.sm = p; this.strokes.push(this.cur);
       stroke(this.ctx, [p], colorOf(this.cur.c), this.width, 1);                       // 점 하나 (콕 찍기)
     }
@@ -98,11 +106,12 @@
       const ctx = this.ctx; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
       for (const s of this.strokes) stroke(ctx, s.p, colorOf(s.c), (s.c === D.ERASER ? D.ERASER_SIZES : D.SIZES)[s.s], 1);
     }
-    undo() { if (this.cur || !this.strokes.length) return false; this.strokes.pop(); this.redraw(); if (this.onChange) this.onChange(); return true; }
-    clear() { if (this.cur) return; this.strokes = []; this.redraw(); if (this.onChange) this.onChange(); }
+    undo() { if (this.cur || !this.strokes.length) return false; this.redoStack.push(this.strokes.pop()); this.redraw(); if (this.onChange) this.onChange(); return true; }
+    redo() { if (this.cur || !this.redoStack.length) return false; this.strokes.push(this.redoStack.pop()); this.redraw(); if (this.onChange) this.onChange(); return true; }
+    clear() { if (this.cur) return; this.strokes = []; this.redoStack = []; this.redraw(); if (this.onChange) this.onChange(); }
     get blank() { return !this.strokes.length || this.strokes.every(s => s.c === D.ERASER); }
     toEnc() { return this.blank ? [] : D.fit(this.strokes); }
-    lock() { this.locked = true; if (this.cur) this.end(); }
+    lock() { this.locked = true; if (this.cur) this.end(); if (this._onKey) { window.removeEventListener('keydown', this._onKey); this._onKey = null; } }
   }
 
   // ── 공책을 한 장의 이미지로 (PNG) ───────────────────────────

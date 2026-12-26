@@ -192,7 +192,7 @@
     "url": "cube/",
     "tv": "cast",
     "hidden": false,
-    "q": 68
+    "q": 86
   },
   {
     "id": "chess",
@@ -332,7 +332,7 @@
     "url": "volley/",
     "tv": "same",
     "hidden": false,
-    "q": 74
+    "q": 86
   },
   {
     "id": "land",
@@ -359,7 +359,7 @@
     "url": "land/",
     "tv": "cast",
     "hidden": false,
-    "q": 70
+    "q": 86
   },
   {
     "id": "nyang",
@@ -411,7 +411,7 @@
     "url": "snake/",
     "tv": "cast",
     "hidden": false,
-    "q": 64
+    "q": 86
   },
   {
     "id": "sc",
@@ -514,7 +514,7 @@
     "url": "draw/",
     "tv": "cast",
     "hidden": false,
-    "q": 72
+    "q": 86
   },
   {
     "id": "catch",
@@ -539,7 +539,7 @@
     "url": "catch/",
     "tv": "cast",
     "hidden": false,
-    "q": 72
+    "q": 86
   },
   {
     "id": "genius",
@@ -702,7 +702,7 @@
     "url": "autochess/",
     "tv": "solo",
     "hidden": false,
-    "q": 70
+    "q": 86
   },
   {
     "id": "liar",
