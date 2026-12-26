@@ -61,7 +61,7 @@
     return `M ${CX} ${CY} L ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} Z`;
   }
 
-  // 눈금 초기화
+  // 눈금 초기화 + 0%·25%·50%·75%·100% 퍼센트 라벨
   (function buildTicks() {
     const g = $("dialTicks");
     if (!g) return;
@@ -71,6 +71,10 @@
       const p1 = degToXY(d, R + 2);
       const p2 = degToXY(d, R - (major ? 12 : 6));
       html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="rgba(148,163,184,${major ? ".55" : ".25"})" stroke-width="${major ? 2 : 1}"/>`;
+    }
+    for (const [deg, lbl] of [[0, "0%"], [45, "25%"], [90, "50%"], [135, "75%"], [180, "100%"]]) {
+      const lp = degToXY(deg, R + 15);
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 3).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="800">${lbl}</text>`;
     }
     g.innerHTML = html;
   })();
@@ -203,18 +207,22 @@
         `<path d="${wedgePath(t - 23, t + 23)}" fill="rgba(56,189,248,0.52)"/>` +
         `<path d="${wedgePath(t - 13, t + 13)}" fill="rgba(251,191,36,0.72)"/>` +
         `<path d="${wedgePath(t - 5, t + 5)}" fill="rgba(244,63,94,0.94)"/>`;
-      // 초능력자가 출제 중일 때는 반투명 미리보기, 공개 시에는 셔터 완전 해제
-      shutterLayer.style.display = "none";
+      shutterLayer.classList.add("open");
+      $("shutterTxt").classList.add("open");
+      $("shutterTxt").textContent = view.phase === "clue"
+        ? `🔮 초능력자 비밀 목표: ${t}° (${Math.round((t / 180) * 100)}%)`
+        : `✨ 셔터 오픈! 정답 목표: ${t}° (${Math.round((t / 180) * 100)}%)`;
     } else {
       targetLayer.innerHTML = "";
-      shutterLayer.style.display = "";
+      shutterLayer.classList.remove("open");
+      $("shutterTxt").classList.remove("open");
       $("shutterTxt").textContent = view.phase === "clue" ? "🔒 초능력자 힌트 작성 중" : "🔒 다이얼 맞힌 뒤 셔터 공개!";
     }
 
     const tip = degToXY(view.dialAngle, R - 4);
     $("needleLine").setAttribute("x2", tip.x.toFixed(1));
     $("needleLine").setAttribute("y2", tip.y.toFixed(1));
-    $("angleReadout").textContent = `${view.dialAngle}°`;
+    $("angleReadout").textContent = `${view.dialAngle}° (${Math.round((view.dialAngle / 180) * 100)}%)`;
 
     const canDrag = canOperateDial(view);
     svg.classList.toggle("locked", !canDrag);
@@ -411,7 +419,7 @@
     const svg = $("dialSvg");
     const rect = svg.getBoundingClientRect();
     const sx = ((ev.clientX - rect.left) / rect.width) * 400;
-    const sy = ((ev.clientY - rect.top) / rect.height) * 235;
+    const sy = ((ev.clientY - rect.top) / rect.height) * 242;
     const dx = sx - CX;
     const dy = CY - sy;
     let deg = 180 - (Math.atan2(Math.max(0, dy), dx) * 180) / Math.PI;
@@ -471,12 +479,21 @@
     };
   });
 
+  const CUSTOM_KEY = "benny.wavelength.custom.v1";
+  function loadCustomText() {
+    try { return localStorage.getItem(CUSTOM_KEY) || ""; } catch (e) { return ""; }
+  }
+  function saveCustomText(txt) {
+    try { localStorage.setItem(CUSTOM_KEY, String(txt || "").slice(0, 1200)); } catch (e) {}
+  }
+
   function startSession(opts = {}) {
     clearTimers();
     rankedThisGame = false;
     const isOnline = !!opts.net;
     const isHost = !isOnline || opts.net.isHost;
     const mode = opts.mode || modePick;
+    const customCards = W.parseCustomCards(loadCustomText());
 
     G = {
       online: isOnline,
@@ -487,7 +504,7 @@
       soloRole: opts.soloRole || soloRolePick,
       aiTier: opts.aiTier || "normal",
       mode,
-      st: isHost ? W.createGame({ mode }) : null,
+      st: isHost ? W.createGame({ mode, customCards }) : null,
       remoteView: null,
       remoteRole: opts.watch ? "tv" : "operative",
       order: [],
@@ -566,7 +583,7 @@
     if (!G || (G.online && !G.isHost)) return;
     clearTimers();
     rankedThisGame = false;
-    G.st = W.createGame({ mode: G.mode });
+    G.st = W.createGame({ mode: G.mode, customCards: W.parseCustomCards(loadCustomText()) });
     onStateChanged();
   }
 
@@ -620,6 +637,8 @@
       allowHotseat: false,
       allowWatch: true,
       renderOptions(el) {
+        const savedCustom = loadCustomText();
+        const savedCnt = W.parseCustomCards(savedCustom).length;
         el.innerHTML = `<div style="display:grid;gap:8px">
           <div style="display:grid;gap:5px">
             <span style="font-size:12.5px;color:#94a3b8;font-weight:700">게임 모드</span>
@@ -635,6 +654,10 @@
               <button type="button" class="btn" data-r="psychic" aria-pressed="false">🔮 초능력자 (내가 힌트 내고 AI가 맞히기)</button>
             </div>
           </div>
+          <details class="wl-custom-det">
+            <summary id="wlCustomSum">✍️ 우리끼리 커스텀 스펙트럼 추가 (${savedCnt}장 등록됨)</summary>
+            <textarea id="wlCustomTa" class="wl-custom-ta" placeholder="한 줄에 '왼쪽|오른쪽' 형식으로 입력해 주세요&#10;예) 집밥 느낌|미슐랭 3스타&#10;예) 아침형 인간|새벽 올빼미">${esc(savedCustom)}</textarea>
+          </details>
         </div>`;
         el.querySelectorAll("#wlModeSeg button").forEach(b => {
           b.onclick = () => {
@@ -650,6 +673,15 @@
             sfx("tap");
           };
         });
+        const ta = el.querySelector("#wlCustomTa");
+        const sum = el.querySelector("#wlCustomSum");
+        if (ta) {
+          ta.oninput = () => {
+            saveCustomText(ta.value);
+            const cnt = W.parseCustomCards(ta.value).length;
+            if (sum) sum.textContent = `✍️ 우리끼리 커스텀 스펙트럼 추가 (${cnt}장 등록됨)`;
+          };
+        }
       },
       onLocalStart: st => {
         const aiSeat = (st.seats || []).find(s => s.kind === "ai");

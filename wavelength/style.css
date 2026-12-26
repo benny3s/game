@@ -70,11 +70,55 @@ body {
   background: linear-gradient(180deg, rgba(15,23,42,.88), rgba(15,23,42,.66));
   border: 1px solid rgba(148,163,184,.22);
   border-radius: 20px;
-  padding: 14px 14px 16px;
+  padding: 12px 14px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+.wl-shutter-pill {
+  font-size: 12px;
+  font-weight: 800;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.wl-shutter-pill.open {
+  color: #fde047;
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.wl-shutter-g {
+  transition: opacity 0.32s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transform-origin: 200px 204px;
+}
+.wl-shutter-g.open {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+.wl-custom-det {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 11px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+.wl-custom-det summary { cursor: pointer; font-weight: 800; color: #bae6fd; }
+.wl-custom-ta {
+  width: 100%;
+  min-height: 76px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 6, 23, 0.72);
+  color: #f8fafc;
+  font: 600 13px/1.45 var(--text, sans-serif);
+  resize: vertical;
+  box-sizing: border-box;
 }
 .wl-dial-card {
   width: 100%;

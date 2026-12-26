@@ -55,8 +55,9 @@
       </div>
 
       <div class="wl-dial-wrap">
+        <div class="wl-shutter-pill" id="shutterTxt">🔒 비밀 목표 숨김 중</div>
         <div class="wl-dial-card">
-          <svg id="dialSvg" class="wl-svg" viewBox="0 0 400 235" role="img" aria-label="180도 웨이브랭스 다이얼">
+          <svg id="dialSvg" class="wl-svg" viewBox="0 0 400 242" role="img" aria-label="180도 웨이브랭스 다이얼">
             <defs>
               <linearGradient id="wlArcBg" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
@@ -74,14 +75,14 @@
             </defs>
             <!-- 외곽 반원 -->
             <path d="M 32 204 A 168 168 0 0 1 368 204 Z" fill="url(#wlArcBg)" stroke="rgba(148,163,184,.35)" stroke-width="2"/>
-            <!-- 눈금 틱 -->
+            <!-- 눈금 틱 + 0~100% 라벨 -->
             <g id="dialTicks"></g>
             <!-- 비밀 목표 존 (셔터 아래 · 무누출 시 DOM 비움!) -->
             <g id="targetLayer"></g>
-            <!-- 닫힌 셔터 커버 -->
-            <g id="shutterLayer">
-              <path d="M 36 204 A 164 164 0 0 1 364 204 Z" fill="url(#wlShutterGrad)" opacity="0.93" stroke="rgba(56,189,248,.32)" stroke-width="2"/>
-              <text x="200" y="136" text-anchor="middle" fill="#7dd3fc" font-size="14" font-weight="800" id="shutterTxt">🔒 비밀 목표 숨김 중</text>
+            <!-- 닫힌 셔터 커버 (바늘과 글자 겹침 0%, 열릴 때 부드러운 페이드 전환) -->
+            <g id="shutterLayer" class="wl-shutter-g">
+              <path d="M 36 204 A 164 164 0 0 1 364 204 Z" fill="url(#wlShutterGrad)" opacity="0.93" stroke="rgba(56,189,248,.35)" stroke-width="2"/>
+              <path d="M 88 204 A 112 112 0 0 1 312 204" fill="none" stroke="rgba(125,211,252,.18)" stroke-width="2" stroke-dasharray="6 6"/>
             </g>
             <!-- 바늘 -->
             <g id="needleGroup" filter="url(#wlGlow)">
@@ -89,7 +90,7 @@
               <circle cx="200" cy="204" r="14" fill="#f43f5e" stroke="#fff" stroke-width="3"/>
             </g>
             <!-- 각도 표시 -->
-            <text x="200" y="228" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="700" id="angleReadout">90°</text>
+            <text x="200" y="232" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="800" id="angleReadout">90° (50%)</text>
           </svg>
         </div>
 

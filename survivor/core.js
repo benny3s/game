@@ -27,6 +27,12 @@
     { t: 270, name: "👑 오메가 로드",   hp: 1650, r: 38, spd: 106, dmg: 34, color: "#f59e0b", xp: 150 },
   ];
 
+  const PICKUPS = {
+    magnet: { id: "magnet", em: "🧲", name: "메가 자석",   color: "#38bdf8" },
+    heal:   { id: "heal",   em: "🍗", name: "나노 회복킷", color: "#22c55e" },
+    emp:    { id: "emp",    em: "💣", name: "EMP 폭탄",    color: "#facc15" },
+  };
+
   function mulberry32(seed) {
     let a = (Number(seed) || 1) >>> 0;
     return function () {
@@ -45,7 +51,7 @@
   function createGame(opts = {}) {
     const daily = !!opts.daily;
     const seed = opts.seed != null ? Number(opts.seed) : (daily ? todaySeed() : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0));
-    return {
+    const st = {
       daily,
       seed,
       _rng: mulberry32(seed),
@@ -68,15 +74,28 @@
         faceAng: 0,
       },
       levels: { bolt: 1 }, // 보유 무기·패시브 레벨 맵
-      timers: { bolt: 0.2, nova: 1.5, lightning: 1.2, missile: 1.8, frost: 0.2, spawn: 0.4 },
+      timers: { bolt: 0.15, nova: 1.5, lightning: 1.2, missile: 1.8, frost: 0.2, spawn: 0.55, pickup: 26 },
       orbitAngle: 0,
       enemies: [],
       bullets: [],
       gems: [],
-      fx: [], // 시각 이펙트(노바 링, 번개선, 폭발)
+      pickups: [],
+      fx: [], // 시각 이펙트(노바 링, 번개선, 폭발, EMP)
       choices: [],
       input: { dx: 0, dy: 0 },
     };
+    // 0:00 오프닝부터 즉각 전투감 — 5마리 웰컴 드론 링 스폰
+    for (let i = 0; i < 5; i++) {
+      const ang = (Math.PI * 2 * i) / 5 + st._rng() * 0.35;
+      const dist = 240 + st._rng() * 55;
+      st.enemies.push({
+        id: st.nextId++, kind: "drone",
+        x: Math.cos(ang) * dist, y: Math.sin(ang) * dist,
+        r: 13, hp: 20, maxHp: 20, spd: 82, dmg: 10, color: "#38bdf8",
+        xp: 3, pts: 20, hitFlash: 0, slow: 0, orbitCd: 0, boss: false,
+      });
+    }
+    return st;
   }
 
   function setInput(st, dx, dy) {
@@ -189,6 +208,13 @@
     return best;
   }
 
+  function spawnPickup(st, x, y, forcedKind = null) {
+    if (st.pickups.length >= 6) return;
+    const kinds = ["magnet", "heal", "emp"];
+    const kind = forcedKind || kinds[Math.floor(st._rng() * kinds.length)];
+    st.pickups.push({ id: st.nextId++, kind, x, y, age: 0 });
+  }
+
   function damageEnemy(st, e, dmg, events) {
     const actual = Math.max(1, Math.round(dmg));
     e.hp -= actual;
@@ -201,10 +227,13 @@
       if (e.boss) {
         st.bossesKilled += 1;
         st.player.hp = Math.min(st.player.maxHp, st.player.hp + 35);
+        spawnPickup(st, e.x, e.y, "magnet");
         events.push({ type: "bosskill", name: e.name, x: e.x, y: e.y });
+      } else if (e.kind === "tank" && st._rng() < 0.25) {
+        spawnPickup(st, e.x, e.y);
       }
       if (st.gems.length < MAX_GEMS) {
-        st.gems.push({ id: st.nextId++, x: e.x, y: e.y, val: e.xp, big: e.boss || e.xp >= 6 });
+        st.gems.push({ id: st.nextId++, x: e.x, y: e.y, val: e.xp, big: e.boss || e.xp >= 6, pulled: false });
       } else {
         // 보석 상한 초과 시 가장 오래된 보석에 경험치 병합
         st.gems[0].val += e.xp;
@@ -407,6 +436,15 @@
       for (let i = 0; i < batch; i++) spawnEnemy(st);
     }
 
+    // 주기적 필드 픽업(자석·회복킷·EMP) 스폰
+    st.timers.pickup -= dt;
+    if (st.timers.pickup <= 0) {
+      st.timers.pickup = 28;
+      const ang = st._rng() * Math.PI * 2;
+      const dist = 190 + st._rng() * 110;
+      spawnPickup(st, p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist);
+    }
+
     // 3. 자동 무기 발동
     triggerWeapons(st, dt, events);
 
@@ -478,15 +516,43 @@
     }
     st.enemies = st.enemies.filter(e => !e._dead);
 
-    // 6. XP 보석 자석 흡수 & 레벨업
+    // 6. 필드 픽업(자석·회복·EMP) 수집
+    const keepPickups = [];
+    for (const pk of st.pickups) {
+      pk.age += dt;
+      const dist = Math.hypot(p.x - pk.x, p.y - pk.y);
+      if (dist < p.r + 20) {
+        if (pk.kind === "magnet") {
+          for (const g of st.gems) g.pulled = true;
+          st.fx.push({ kind: "nova", x: p.x, y: p.y, r: 220, life: 0.4, maxLife: 0.4 });
+        } else if (pk.kind === "heal") {
+          p.hp = Math.min(p.maxHp, p.hp + 35);
+        } else if (pk.kind === "emp") {
+          const empDmg = 120 * mightMult(st);
+          st.fx.push({ kind: "emp", x: p.x, y: p.y, r: 460, life: 0.45, maxLife: 0.45 });
+          for (const e of st.enemies) {
+            if (!e._dead && Math.hypot(e.x - p.x, e.y - p.y) <= 460) {
+              damageEnemy(st, e, e.boss ? empDmg * 0.55 : empDmg, events);
+            }
+          }
+          st.enemies = st.enemies.filter(e => !e._dead);
+        }
+        events.push({ type: "pickup", kind: pk.kind, x: pk.x, y: pk.y });
+      } else if (dist < 1400 && pk.age < 45) {
+        keepPickups.push(pk);
+      }
+    }
+    st.pickups = keepPickups;
+
+    // 7. XP 보석 자석 흡수 & 레벨업
     const magR = magnetRadius(st);
     const keepGems = [];
     for (const g of st.gems) {
       const dx = p.x - g.x;
       const dy = p.y - g.y;
       const dist = Math.hypot(dx, dy) || 1;
-      if (dist < magR) {
-        const pull = 340 + (magR - dist) * 2.2;
+      if (g.pulled || dist < magR) {
+        const pull = g.pulled ? 680 : (340 + (magR - dist) * 2.2);
         g.x += (dx / dist) * pull * dt;
         g.y += (dy / dist) * pull * dt;
       }
@@ -494,7 +560,7 @@
         p.xp += g.val;
         st.score += g.val * 2;
         events.push({ type: "xp", val: g.val });
-      } else if (dist < 1100) {
+      } else if (g.pulled || dist < 1100) {
         keepGems.push(g);
       }
     }
@@ -519,9 +585,11 @@
   const api = {
     WIN_TIME,
     UPGRADES,
+    PICKUPS,
     BOSS_TIMES,
     todaySeed,
     createGame,
+    spawnPickup,
     setInput,
     chooseUpgrade,
     step,

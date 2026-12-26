@@ -2,14 +2,34 @@
 const assert = require("assert");
 const SV = require("../core.js");
 
-// 1. 결정론적 일일 시드 검증
+// 1. 결정론적 일일 시드 + 즉각 웰컴 웨이브 검증
 const a = SV.createGame({ daily: true, seed: 20261227 });
 const b = SV.createGame({ daily: true, seed: 20261227 });
+assert.strictEqual(a.enemies.length, 5, "Opening ring must spawn 5 welcome drones immediately");
 SV.setInput(a, 1, 0);
 SV.setInput(b, 1, 0);
 for (let i = 0; i < 60; i++) { SV.step(a, 1 / 60); SV.step(b, 1 / 60); }
 assert.strictEqual(a.player.x, b.player.x);
 assert.strictEqual(a.enemies.length, b.enemies.length);
+
+// 1-b. 필드 픽업(회복킷 · 메가 자석 · EMP 폭탄) 검증
+const gp = SV.createGame({ seed: 55 });
+gp.player.hp = 50;
+SV.spawnPickup(gp, 0, 0, "heal");
+const pkHeal = SV.step(gp, 0.02);
+assert.ok(pkHeal.some(e => e.type === "pickup" && e.kind === "heal"));
+assert.strictEqual(gp.player.hp, 85, "Heal pickup must restore +35 HP");
+
+gp.gems.push({ id: 999, x: 400, y: 0, val: 5, big: false, pulled: false });
+SV.spawnPickup(gp, 0, 0, "magnet");
+SV.step(gp, 0.02);
+assert.strictEqual(gp.gems[0].pulled, true, "Magnet pickup must pull all XP gems");
+
+SV.spawnPickup(gp, 0, 0, "emp");
+const beforeCnt = gp.enemies.length;
+const pkEmp = SV.step(gp, 0.02);
+assert.ok(pkEmp.some(e => e.type === "pickup" && e.kind === "emp"));
+assert.ok(gp.enemies.length < beforeCnt, "EMP pickup must clear nearby opening drones");
 
 // 2. 무기 발사 → 적 처치 → 보석 획득 → 레벨업 → 3택 강화
 const g = SV.createGame({ seed: 77 });

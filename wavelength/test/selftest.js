@@ -64,4 +64,11 @@ assert.strictEqual(vr.result.sideBonusHit, true);
 assert.strictEqual(vs.scores.R, 2);
 assert.strictEqual(vs.scores.B, 1);
 
-console.log(`PASS wavelength selftest (${W.CARDS.length} cards, scoring, TV zero-leak, coop + vs sidebet)`);
+// 5. 커스텀 스펙트럼 덱 파싱 & 우선 출제 검증
+const custom = W.parseCustomCards("집밥|미슐랭\n아침형|올빼미\n잘못된줄\n");
+assert.strictEqual(custom.length, 2);
+const cg = W.createGame({ mode: "coop", seed: 12, customCards: custom });
+assert.ok(cg.card.id.startsWith("custom_"), "Custom cards should play first");
+assert.ok(W.aiClue(cg).length > 0, "AI clue works on custom cards too");
+
+console.log(`PASS wavelength selftest (${W.CARDS.length} cards, scoring, TV zero-leak, coop + vs sidebet, custom deck)`);

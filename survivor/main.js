@@ -23,6 +23,52 @@
   let ranked = false;
   let lastTs = 0;
   let dmgFloats = [];
+  let shakeMag = 0;
+  let empFlash = 0;
+  let actx = null;
+  let lastShootSfx = 0;
+  let lastXpSfx = 0;
+
+  function playSynth(kind) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+      const now = actx.currentTime;
+      const osc = actx.createOscillator();
+      const g = actx.createGain();
+      if (kind === "shoot") {
+        if (now - lastShootSfx < 0.14) return;
+        lastShootSfx = now;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+        g.gain.setValueAtTime(0.055, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(g); g.connect(actx.destination);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (kind === "xp") {
+        if (now - lastXpSfx < 0.06) return;
+        lastXpSfx = now;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.07);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g); g.connect(actx.destination);
+        osc.start(now); osc.stop(now + 0.085);
+      } else if (kind === "boom") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(g); g.connect(actx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      }
+    } catch (e) {}
+  }
 
   const keys = { up: false, down: false, left: false, right: false };
   const joy = { active: false, id: null, ox: 0, oy: 0, cx: 0, cy: 0, dx: 0, dy: 0 };
@@ -116,6 +162,8 @@
     paused = false;
     ranked = false;
     dmgFloats = [];
+    shakeMag = 0;
+    empFlash = 0;
     resetInputs();
     $("levelModal").hidden = true;
     $("pauseModal").hidden = true;
@@ -145,6 +193,11 @@
     ctx.fillStyle = "#070b17";
     ctx.fillRect(0, 0, CW, CH);
 
+    ctx.save();
+    if (shakeMag > 0.2) {
+      ctx.translate((Math.random() - 0.5) * shakeMag, (Math.random() - 0.5) * shakeMag);
+    }
+
     // 스크롤 네온 그리드
     const grid = 64;
     const offX = ((-camX % grid) + grid) % grid;
@@ -171,6 +224,27 @@
       ctx.stroke();
     }
 
+    // 필드 픽업 (🧲 메가 자석 · 🍗 나노 회복킷 · 💣 EMP 폭탄)
+    for (const pk of st.pickups || []) {
+      const spec = SV.PICKUPS[pk.kind] || { em: "⭐", color: "#fde047" };
+      const pulse = 1 + Math.sin(st.time * 7 + pk.id) * 0.14;
+      ctx.save();
+      ctx.translate(pk.x, pk.y);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = spec.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(spec.em, 0, 1);
+      ctx.restore();
+    }
+
     // XP 보석
     for (const g of st.gems) {
       ctx.fillStyle = g.big ? "#fde047" : "#22d3ee";
@@ -184,13 +258,15 @@
       ctx.fill();
     }
 
-    // 시각 이펙트 (노바·폭발·번개)
+    // 시각 이펙트 (노바·폭발·번개·EMP)
     for (const f of st.fx) {
       const alpha = Math.max(0, f.life / f.maxLife);
-      if (f.kind === "nova" || f.kind === "boom") {
-        const curR = f.r * (1.1 - alpha * 0.4);
-        ctx.strokeStyle = f.kind === "nova" ? `rgba(56,189,248,${alpha})` : `rgba(251,146,60,${alpha})`;
-        ctx.lineWidth = f.kind === "nova" ? 5 : 4;
+      if (f.kind === "nova" || f.kind === "boom" || f.kind === "emp") {
+        const curR = f.r * (1.1 - alpha * 0.45);
+        ctx.strokeStyle = f.kind === "emp"
+          ? `rgba(250,204,21,${alpha})`
+          : (f.kind === "nova" ? `rgba(56,189,248,${alpha})` : `rgba(251,146,60,${alpha})`);
+        ctx.lineWidth = f.kind === "emp" ? 8 : (f.kind === "nova" ? 5 : 4);
         ctx.beginPath();
         ctx.arc(f.x, f.y, curR, 0, Math.PI * 2);
         ctx.stroke();
@@ -298,7 +374,42 @@
     }
     ctx.globalAlpha = 1;
 
-    ctx.restore();
+    ctx.restore(); // world transform
+    ctx.restore(); // screen shake
+
+    // 화면 밖 보스 & 필드 픽업 방향 화살표 인디케이터
+    const drawEdgeArrow = (wx, wy, color, icon) => {
+      const sx = wx - camX, sy = wy - camY;
+      if (sx > 18 && sx < CW - 18 && sy > 18 && sy < CH - 18) return;
+      const ang = Math.atan2(sy - CH / 2, sx - CW / 2);
+      const ax = Math.max(24, Math.min(CW - 24, CW / 2 + Math.cos(ang) * (CW / 2 - 26)));
+      const ay = Math.max(24, Math.min(CH - 24, CH / 2 + Math.sin(ang) * (CH / 2 - 26)));
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(icon, 0, 1);
+      ctx.restore();
+    };
+    for (const e of st.enemies) if (e.boss) drawEdgeArrow(e.x, e.y, "#f43f5e", "👑");
+    for (const pk of st.pickups || []) {
+      const sp = SV.PICKUPS[pk.kind] || { em: "⭐", color: "#fde047" };
+      drawEdgeArrow(pk.x, pk.y, sp.color, sp.em);
+    }
+
+    // EMP 화면 플래시
+    if (empFlash > 0) {
+      ctx.fillStyle = `rgba(250, 204, 21, ${empFlash * 0.35})`;
+      ctx.fillRect(0, 0, CW, CH);
+    }
 
     // 가상 터치 조이스틱 표시
     if (joy.active) {
@@ -330,14 +441,32 @@
       SV.setInput(st, dx, dy);
 
       const evs = SV.step(st, dt);
+      if (shakeMag > 0) shakeMag = Math.max(0, shakeMag - dt * 28);
+      if (empFlash > 0) empFlash = Math.max(0, empFlash - dt * 2.5);
       for (const ev of evs) {
         if (ev.type === "hit" && dmgFloats.length < 35) {
           dmgFloats.push({ x: ev.x, y: ev.y, txt: String(ev.dmg), color: "#fde047", life: 0.42, maxLife: 0.42 });
+        } else if (ev.type === "shoot") {
+          playSynth("shoot");
+        } else if (ev.type === "xp") {
+          playSynth("xp");
+        } else if (ev.type === "nova") {
+          shakeMag = Math.max(shakeMag, 6);
+          playSynth("boom");
+        } else if (ev.type === "hurt") {
+          shakeMag = Math.max(shakeMag, 9);
+        } else if (ev.type === "pickup") {
+          const sp = SV.PICKUPS[ev.kind];
+          if (sp) toast(`${sp.em} ${sp.name} 획득!`, 1800);
+          if (ev.kind === "emp") { shakeMag = 14; empFlash = 1; playSynth("boom"); }
+          else sfx("good");
         } else if (ev.type === "boss") {
           toast(`⚠️ 보스 출현! ${ev.name}`, 2800);
+          shakeMag = 10;
           sfx("bad");
         } else if (ev.type === "bosskill") {
-          toast(`👑 ${ev.name} 격파!! 체력 +35 회복!`, 2600);
+          toast(`👑 ${ev.name} 격파!! 체력 +35 회복 + 자석 드롭!`, 2600);
+          shakeMag = 14;
           sfx("win");
         } else if (ev.type === "levelup") {
           showLevelUp();

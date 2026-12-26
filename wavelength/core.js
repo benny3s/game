@@ -106,13 +106,46 @@
     return Math.round(14 + rng() * 152);
   }
 
+  function parseCustomCards(rawText) {
+    const out = [];
+    const lines = String(rawText || "").split(/\r?\n/);
+    let idx = 1;
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const parts = trimmed.split("|").map(s => s.trim()).filter(Boolean);
+      if (parts.length < 2) continue;
+      const left = parts[0].slice(0, 24);
+      const right = parts[1].slice(0, 24);
+      out.push({
+        id: `custom_${idx++}`,
+        left,
+        right,
+        anchors: [
+          [10, `${left} 끝판왕`],
+          [30, `${left} 쪽`],
+          [50, "딱 중간 느낌"],
+          [70, `${right} 쪽`],
+          [90, `${right} 끝판왕`],
+        ],
+      });
+      if (out.length >= 30) break;
+    }
+    return out;
+  }
+
   function createGame(opts = {}) {
     const mode = opts.mode === "vs" ? "vs" : "coop"; // coop(협력 7라운드) | vs(팀전 10점 선취)
     const maxRounds = mode === "coop" ? (Number(opts.maxRounds) || 7) : 24;
     const winScore = mode === "vs" ? (Number(opts.winScore) || 10) : 999;
     const seed = opts.seed != null ? Number(opts.seed) : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0);
     const rng = mulberry32(seed);
-    const deck = shuffle(CARDS, rng);
+    const customList = Array.isArray(opts.customCards)
+      ? opts.customCards.filter(c => c && c.left && c.right)
+      : (typeof opts.customText === "string" ? parseCustomCards(opts.customText) : []);
+    const deck = customList.length > 0
+      ? [...shuffle(customList, rng), ...shuffle(CARDS, rng)]
+      : shuffle(CARDS, rng);
 
     const st = {
       mode,
@@ -312,6 +345,7 @@
 
   const api = {
     CARDS,
+    parseCustomCards,
     clampAngle,
     scoreDial,
     createGame,
