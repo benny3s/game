@@ -1053,10 +1053,10 @@ dialog#hostModal input {
     <section class="shelf-box" id="quickShelf" aria-label="오늘의 1판 및 추천 게임">
       <div class="daily-row">
         <span class="daily-lbl">🗓️ 오늘의 1판 <small id="dailyDate"></small></span>
+        <a class="daily-chip cta-gate" href="party/">🎪 아일랜드 파티</a>
         <a class="daily-chip cta-gate" href="suika/">🐱 냥합치기</a>
         <a class="daily-chip cta-gate" href="joker/">🃏 조커 홀덤</a>
         <a class="daily-chip cta-gate" href="wavelength/">🌊 웨이브랭스</a>
-        <a class="daily-chip cta-gate" href="brain/">🧩 4×4 연상</a>
         <a class="daily-chip cta-gate" href="showcase/">🌐 AI 컬렉션</a>
       </div>
       <div class="shelf-hd">
@@ -1234,6 +1234,7 @@ dialog#hostModal input {
     joker: "포커 족보에 20종 조커·행성 강화를 더해 수만 점 콤보를 터뜨리는 1인 포커 로그라이크 덱빌더!",
     survivor: "이동만 하면 6종 네온 무기가 자동 난사되는 5분 생존 뱀서라이크! 한 손 터치 조이스틱과 보스 3연전.",
     showcase: "OpenAI GPT-6.3 Astra 공식 데모 · 스마트대디/에용.zip · MIT 오픈소스 라이브 웹게임 34종 검증 링크 모음!",
+    party: "3D 리조트 섬을 걸어 다니며 게임관으로 이동하는 오픈월드 광장 + 주사위·아이템·별 쟁탈·6종 미니게임 마리오 파티 보드!",
     neon3d: "네온 야경 고속도로를 시속 300km로 질주하며 아슬아슬 추월 콤보를 쌓는 3D 브라우저 레이싱!",
     sc: "집 PC에서 스타크래프트: 리마스터 플루토 AI와 바로 대전하는 관리자 전용 런처.",
     pc_football: "집 PC에서 패드로 바로 실행하는 3D 축구 게임 (관리자 전용).",
@@ -1313,6 +1314,8 @@ dialog#hostModal input {
         return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="200" fill="#070b18"/><g stroke="#1e3a5f" stroke-width="1" opacity=".5"><line x1="0" y1="50" x2="400" y2="50"/><line x1="0" y1="100" x2="400" y2="100"/><line x1="0" y1="150" x2="400" y2="150"/><line x1="100" y1="0" x2="100" y2="200"/><line x1="200" y1="0" x2="200" y2="200"/><line x1="300" y1="0" x2="300" y2="200"/></g><circle cx="200" cy="100" r="64" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 6" opacity=".6"/><circle cx="200" cy="100" r="16" fill="#22d3ee"/><circle cx="144" cy="70" r="10" fill="#c084fc"/><circle cx="256" cy="130" r="10" fill="#c084fc"/><circle cx="84" cy="64" r="12" fill="#f43f5e"/><circle cx="318" cy="74" r="12" fill="#a855f7"/><circle cx="308" cy="152" r="12" fill="#f97316"/><line x1="200" y1="100" x2="88" y2="66" stroke="#fde047" stroke-width="3"/><text x="200" y="30" font-size="13" font-weight="900" fill="#38bdf8" text-anchor="middle" letter-spacing="2">NEON SURVIVOR · 05:00</text></svg>`;
       case "showcase":
         return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="shCapBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="50%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><rect width="400" height="200" fill="url(#shCapBg)"/><rect x="34" y="34" width="102" height="84" rx="12" fill="rgba(15,23,42,.85)" stroke="#38bdf8" stroke-width="2"/><text x="85" y="74" font-size="28" text-anchor="middle">🚀</text><text x="85" y="102" font-size="11" font-weight="800" fill="#bae6fd" text-anchor="middle">OpenAI Astra</text><rect x="149" y="26" width="102" height="84" rx="12" fill="rgba(15,23,42,.85)" stroke="#f59e0b" stroke-width="2"/><text x="200" y="66" font-size="28" text-anchor="middle">🎬</text><text x="200" y="94" font-size="11" font-weight="800" fill="#fde68a" text-anchor="middle">한국 AI 게임</text><rect x="264" y="34" width="102" height="84" rx="12" fill="rgba(15,23,42,.85)" stroke="#4ade80" stroke-width="2"/><text x="315" y="74" font-size="28" text-anchor="middle">🧩</text><text x="315" y="102" font-size="11" font-weight="800" fill="#bbf7d0" text-anchor="middle">MIT 140+종</text><rect x="92" y="142" width="216" height="30" rx="15" fill="rgba(2,6,23,.72)" stroke="#38bdf8"/><text x="200" y="162" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">🌐 AI · 외부 명작 컬렉션 34선</text></svg>`;
+      case "party":
+        return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ptCapSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><rect width="400" height="200" fill="url(#ptCapSky)"/><ellipse cx="200" cy="148" rx="155" ry="44" fill="#fde68a"/><ellipse cx="200" cy="142" rx="135" ry="34" fill="#4ade80"/><circle cx="115" cy="142" r="11" fill="#2563eb" stroke="#fff" stroke-width="2.5"/><circle cx="155" cy="126" r="11" fill="#f59e0b" stroke="#fff" stroke-width="2.5"/><circle cx="245" cy="126" r="11" fill="#9333ea" stroke="#fff" stroke-width="2.5"/><circle cx="285" cy="142" r="11" fill="#dc2626" stroke="#fff" stroke-width="2.5"/><circle cx="200" cy="118" r="14" fill="#facc15" stroke="#fff" stroke-width="3"/><text x="200" y="76" font-size="44" text-anchor="middle">⭐</text><text x="114" y="106" font-size="24" text-anchor="middle">🏝️</text><text x="288" y="106" font-size="24" text-anchor="middle">🎲</text><rect x="86" y="158" width="228" height="28" rx="14" fill="rgba(15,23,42,.82)" stroke="#fde047"/><text x="200" y="177" font-size="12.5" font-weight="900" fill="#fde68a" text-anchor="middle">🎪 3D 오픈월드 · 마리오 파티 보드</text></svg>`;
       default:
         return `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="200" fill="#18122b"/><text x="200" y="112" font-size="44" text-anchor="middle">🎮</text></svg>`;
     }
@@ -1322,7 +1325,7 @@ dialog#hostModal input {
     pc_football: "pc", pc_racing: "pc", pc_showcase: "pc",
     baduk: "trad", omok: "trad", chess: "trad", janggi: "trad", yut: "trad",
     gostop: "card", poker: "card", seotda: "card", onecard: "card", joker: "card",
-    liar: "party", codenames: "party", wavelength: "party", cube: "party", catch: "party", draw: "party",
+    liar: "party", codenames: "party", wavelength: "party", party: "party", cube: "party", catch: "party", draw: "party",
     kua: "action", neon3d: "action", survivor: "action", showcase: "action", volley: "action", land: "action", snake: "action", billiards: "action", sc: "action",
     nyang: "brain", suika: "brain", genius: "brain", survival: "brain", brain: "brain", escape: "brain", autochess: "brain",
   };

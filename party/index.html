@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1829">
+<title>베니 아일랜드 파티 — 3D 오픈월드 광장 & 마리오 파티 보드</title>
+<link rel="stylesheet" href="../common/cozy.css?v=17">
+<script src="../common/fit.js?v=1"></script>
+<script src="../common/backnav.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="pt-shell">
+  <!-- 3D Three.js 전체 배경 캔버스 -->
+  <div id="glWrap" class="pt-gl" aria-label="베니 아일랜드 3D 월드"></div>
+
+  <!-- 상단 고정 HUD 바 -->
+  <header class="bar pt-bar">
+    <a class="iconbtn pt-back" href="../" aria-label="게임 목록">‹</a>
+    <div class="mid">
+      <span class="lbl">🎪 베니 아일랜드 파티</span>
+      <span class="t" id="barSub">🏝️ 3D 아케이드 광장 · 자유 탐험</span>
+    </div>
+    <div class="pt-bar-acts">
+      <div class="pt-mode-sw" role="tablist" aria-label="모드 전환">
+        <button type="button" id="swPlazaBtn" aria-selected="true">🏝️ 광장</button>
+        <button type="button" id="swBoardBtn" aria-selected="false">🎲 파티</button>
+      </div>
+      <button class="iconbtn sm" id="bgmBtn" type="button" data-icon-only="1" aria-label="배경음악" aria-pressed="true">🎵</button>
+      <button class="iconbtn sm" id="rulesBtn" type="button" aria-label="하는 법">📖</button>
+      <button class="iconbtn sm" id="rankBtn" type="button" aria-label="랭킹">🏆</button>
+    </div>
+  </header>
+
+  <!-- ═══ MODE 1: 3D 오픈월드 광장 HUD ═══ -->
+  <div id="plazaHud" class="pt-plaza-hud">
+    <div class="pt-warp-bar" id="warpBar" aria-label="파빌리온 빠른 이동"></div>
+
+    <!-- 근접 파빌리온 / 별 분수대 팝업 -->
+    <div class="pt-zone-card" id="zoneCard" hidden>
+      <div class="pt-zone-hd">
+        <b id="zoneTitle">🎴 화투·카드 하우스</b>
+        <small id="zoneDesc"></small>
+      </div>
+      <div class="pt-zone-links" id="zoneLinks"></div>
+    </div>
+
+    <!-- 말풍선 토스트 + 이모트 + 점프 + 모바일 조이스틱 -->
+    <div class="pt-plaza-bottom">
+      <div class="pt-joy-pad" id="joyPad" aria-label="이동 조이스틱">
+        <div class="pt-joy-knob" id="joyKnob"></div>
+      </div>
+      <div class="pt-plaza-right">
+        <div class="pt-emotes" id="emoteBar">
+          <button type="button" data-em="👋 안녕!">👋</button>
+          <button type="button" data-em="🎲 파티 고고!">🎲</button>
+          <button type="button" data-em="🔥 한 판 붙자!">🔥</button>
+          <button type="button" data-em="🐱 냥!">🐱</button>
+        </div>
+        <div class="pt-plaza-btns">
+          <button type="button" class="btn primary" id="startPartyQuickBtn">🎲 마리오 파티 시작!</button>
+          <button type="button" class="btn" id="jumpBtn">⬆️ 점프</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODE 2: 마리오 파티 보드 HUD ═══ -->
+  <div id="boardHud" class="pt-board-hud" hidden>
+    <div class="pt-scoreboard" id="scoreboard"></div>
+
+    <div class="pt-event-strip">
+      <span class="pt-turn-pill" id="turnPill">1 / 7 턴</span>
+      <span class="pt-event-txt" id="eventTxt">주사위를 굴려 별을 모으세요!</span>
+      <button type="button" class="pt-cam-btn" id="camToggleBtn" aria-pressed="false">🎥 전체 보기</button>
+    </div>
+
+    <div class="pt-board-dock" id="boardDock"></div>
+  </div>
+
+  <!-- 파티 설정 / 새 판 모달 -->
+  <div class="overlay" id="setupModal" hidden>
+    <div class="modal pt-modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+      <div class="pt-modal-hd">
+        <h2 id="setupTitle">🎲 베니 아일랜드 파티 설정</h2>
+        <button type="button" class="iconbtn sm" id="setupCloseBtn" aria-label="닫기">✕</button>
+      </div>
+      <div class="pt-setup-body">
+        <div class="pt-opt">
+          <span>플레이 인원 (한 화면 가족 · AI 대결)</span>
+          <div class="seg" id="ptHumansSeg">
+            <button type="button" class="btn" data-h="1" aria-pressed="true">1P + AI 3명</button>
+            <button type="button" class="btn" data-h="2" aria-pressed="false">2P + AI 2명</button>
+            <button type="button" class="btn" data-h="4" aria-pressed="false">4P 가족 전원</button>
+          </div>
+        </div>
+        <div class="pt-opt">
+          <span>총 턴 수</span>
+          <div class="seg" id="ptTurnsSeg">
+            <button type="button" class="btn" data-t="5" aria-pressed="false">5턴 (빠름)</button>
+            <button type="button" class="btn" data-t="7" aria-pressed="true">7턴 (추천)</button>
+            <button type="button" class="btn" data-t="10" aria-pressed="false">10턴 (풀파티)</button>
+          </div>
+        </div>
+        <button type="button" class="btn primary big" id="setupGoBtn">🚀 3D 섬 파티 보드 시작!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6종 내장 미니게임 모달 -->
+  <div class="overlay" id="mgModal" hidden>
+    <div class="modal pt-modal" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
+      <div class="pt-modal-hd">
+        <h2 id="mgTitle">🎮 턴 종료 미니게임!</h2>
+        <span class="pt-mg-badge">1등 +10G · 2등 +5G</span>
+      </div>
+      <div id="mgStage"></div>
+    </div>
+  </div>
+</div>
+
+<script src="../common/gate.js?v=27"></script>
+<script src="../common/cozy.js?v=13"></script>
+<script src="../common/bgm.js?v=1"></script>
+<script src="../common/tutorial.js?v=2"></script>
+<script src="../common/me.js?v=20"></script>
+<script src="../common/rank.js?v=18"></script>
+<script src="../common/arena.js?v=19"></script>
+<script src="../common/social.js?v=2"></script>
+<script src="core.js?v=1"></script>
+<script src="minigames.js?v=1"></script>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
