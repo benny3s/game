@@ -27,8 +27,9 @@
     {
       id: "action", name: "물풍선 · 액션 아레나", em: "💦", color: "#38bdf8",
       x: 24, z: -15,
-      desc: "베니 크아 · 네온 서바이버 · 네온 3D · 배구 · 땅따먹기",
+      desc: "베니 홀 시티 · 베니 크아 · 네온 서바이버 · 네온 3D · 배구 · 땅따먹기",
       games: [
+        { id: "hole", name: "🕳️ 베니 홀 시티", url: "../hole/" },
         { id: "kua", name: "💦 베니 크아", url: "../kua/" },
         { id: "survivor", name: "⚔️ 네온 서바이버", url: "../survivor/" },
         { id: "neon3d", name: "🏎️ 네온 드라이브 3D", url: "../neon3d/" },

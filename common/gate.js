@@ -1059,7 +1059,7 @@ const Gate = (() => {
   }
 
   // 아케이드 첫 화면 '👥 방문자' (관리자만): 지금 · 오늘 · 7일 수와 오늘 온 사람 → 📊 자세히(logs.html)
-  const GAME_KO = { portal: "첫 화면", gostop: "고스톱", seotda: "섯다", onecard: "원카드", poker: "홀덤", baduk: "바둑", omok: "오목", chess: "체스", janggi: "장기", yut: "윷놀이", billiards: "당구", volley: "냥냥 배구", land: "땅따먹기", nyang: "냥도쿠", snake: "지렁이", cube: "베니큐브", draw: "베니스트레이션", catch: "베니캐치", sc: "스타크래프트", escape: "방탈출", brain: "두뇌 랩", genius: "지니어스", liar: "베니 라이어", codenames: "베니 코드네임", wavelength: "베니 웨이브랭스", suika: "베니 냥합치기", joker: "베니 조커 홀덤", survivor: "베니 네온 서바이버", showcase: "AI·외부 명작 컬렉션", party: "베니 아일랜드 파티", neon3d: "네온 드라이브 3D", kua: "베니 크아", survival: "베니 서바이벌", autochess: "롤토체스", pc: "PC 게임" };
+  const GAME_KO = { portal: "첫 화면", gostop: "고스톱", seotda: "섯다", onecard: "원카드", poker: "홀덤", baduk: "바둑", omok: "오목", chess: "체스", janggi: "장기", yut: "윷놀이", billiards: "당구", volley: "냥냥 배구", land: "땅따먹기", nyang: "냥도쿠", snake: "지렁이", cube: "베니큐브", draw: "베니스트레이션", catch: "베니캐치", sc: "스타크래프트", escape: "방탈출", brain: "두뇌 랩", genius: "지니어스", liar: "베니 라이어", codenames: "베니 코드네임", wavelength: "베니 웨이브랭스", suika: "베니 냥합치기", joker: "베니 조커 홀덤", survivor: "베니 네온 서바이버", showcase: "AI·외부 명작 컬렉션", party: "베니 아일랜드 파티", hole: "베니 홀 시티", neon3d: "네온 드라이브 3D", kua: "베니 크아", survival: "베니 서바이벌", autochess: "롤토체스", pc: "PC 게임" };
   const ACT_KO = { portal: "둘러보기", lobby: "대기실", solo: "혼자 중", room: "대기방", play: "멀티 중" };
   async function mountVisitors(el) {
     injectStyle();

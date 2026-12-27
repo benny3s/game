@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1526">
+<title>베니 홀 시티 — 3D 블랙홀 대결 · 올인홀 · 굴려라 · 맵 에디터</title>
+<link rel="stylesheet" href="../common/cozy.css?v=17">
+<script src="../common/fit.js?v=1"></script>
+<script src="../common/backnav.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<!-- ═══ 로비 화면 ═══ -->
+<div class="wrap wide" id="home">
+  <header class="top hl-top">
+    <h1><span aria-hidden="true">🕳️</span> 베니 홀 시티</h1>
+    <div class="hl-top-acts">
+      <button type="button" class="btn ghost hl-bgm-btn" id="bgmBtn" aria-pressed="true">🎵 BGM 켬</button>
+      <a href="../">게임 목록</a>
+    </div>
+  </header>
+
+  <section class="card hl-lobby-card">
+    <div class="hl-hero-row">
+      <div>
+        <p class="lede hl-lede">광고 0% · 하트 제한 0%! <b>서울 도심 · 아일랜드 · 사막 복셀 · 네온 · 반도체 클린룸</b> 5대 3D 맵에서 <b>Hole.io 대결</b>, <b>All in Hole 미션</b>, <b>굴려라(괴혼) 모드</b>, 그리고 <b>🎨 커스텀 맵 제작기</b>까지 즐기세요.</p>
+      </div>
+      <button type="button" class="btn primary" id="openEditorTopBtn">🎨 나만의 맵 만들기</button>
+    </div>
+
+    <!-- 5대 테마 빠른 선택 카드 -->
+    <div class="hl-theme-grid" id="themeGrid" role="group" aria-label="3D 맵 테마 선택"></div>
+
+    <!-- 저장된 커스텀 맵 목록 -->
+    <div class="hl-custom-strip" id="customStrip" hidden>
+      <div class="hl-custom-hd"><b>💾 내가 만든 커스텀 맵</b></div>
+      <div class="hl-custom-list" id="customList"></div>
+    </div>
+
+    <!-- 통합 방 대기실 (혼자 AI / 친구 온라인 2~6인 / TV 중계 QR) -->
+    <div id="roomMount"></div>
+  </section>
+</div>
+
+<!-- ═══ 인게임 3D 무대 ═══ -->
+<section class="hl-play" id="play" hidden>
+  <div id="glWrap" class="hl-gl" aria-label="베니 홀 시티 3D 월드"></div>
+
+  <header class="bar hl-bar">
+    <button class="iconbtn hl-back" id="backBtn" type="button" aria-label="나가기">‹</button>
+    <div class="mid">
+      <span class="lbl" id="barTitle">🕳️ 베니 홀 시티</span>
+      <span class="t" id="barSub">서울 도심 · 도시 대결</span>
+    </div>
+    <div class="hl-bar-acts">
+      <span class="hl-timer" id="timerPill">02:00</span>
+      <button class="iconbtn sm" id="inBgmBtn" type="button" data-icon-only="1" aria-label="배경음악" aria-pressed="true">🎵</button>
+      <button class="iconbtn sm" id="sndBtn" type="button" aria-label="효과음" aria-pressed="true">🔊</button>
+      <button class="iconbtn sm" id="rulesBtn" type="button" aria-label="하는 법">📖</button>
+      <button class="iconbtn sm" id="rankBtn" type="button" aria-label="랭킹">🏆</button>
+    </div>
+  </header>
+
+  <div class="hl-hud">
+    <!-- 상단 모드별 정보 바 -->
+    <div class="hl-hud-top">
+      <div class="hl-lv-box" id="lvBox">
+        <div class="hl-lv-row"><b id="lvText">Lv.1</b><span id="scoreText">0점</span></div>
+        <div class="hl-xp-track"><div class="hl-xp-fill" id="xpFill"></div></div>
+      </div>
+
+      <!-- 올인홀 4종 목표 카드 -->
+      <div class="hl-targets" id="targetsBar" hidden></div>
+
+      <!-- 굴려라(괴혼) 지름 게이지 -->
+      <div class="hl-kata-bar" id="kataBar" hidden>
+        <b id="kataSizeTxt">지름 2.8m / 목표 14.8m</b>
+        <div class="hl-xp-track"><div class="hl-xp-fill gold" id="kataFill"></div></div>
+      </div>
+
+      <!-- 도시 대결 실시간 순위표 -->
+      <aside class="hl-lb" id="leaderboard" hidden></aside>
+    </div>
+
+    <!-- 이벤트 / 킬 / 콤보 피드 -->
+    <div class="hl-feed" id="feedBox" aria-live="polite"></div>
+
+    <!-- 하단: 올인홀 무료 부스터 4종 + 모바일 조이스틱 가이드 -->
+    <div class="hl-hud-bot">
+      <div class="hl-boosters" id="boosterBar" hidden>
+        <button type="button" class="hl-b-btn" data-boost="grow"><span>🧁</span><b>크기 업</b><em id="bcGrow">2</em></button>
+        <button type="button" class="hl-b-btn" data-boost="magnet"><span>🧲</span><b>자석</b><em id="bcMagnet">2</em></button>
+        <button type="button" class="hl-b-btn" data-boost="compass"><span>🧭</span><b>나침반</b><em id="bcCompass">2</em></button>
+        <button type="button" class="hl-b-btn" data-boost="freeze"><span>❄️</span><b>정지</b><em id="bcFreeze">2</em></button>
+      </div>
+      <div class="hl-ctrl-hint" id="ctrlHint">🖱️ 드래그 또는 WASD 이동</div>
+    </div>
+  </div>
+
+  <!-- 가상 터치 조이스틱 시각 표시 -->
+  <div class="hl-joy" id="joyVis" hidden>
+    <div class="hl-joy-knob" id="joyKnob"></div>
+  </div>
+
+  <!-- 결과 모달 (불투명 고대비) -->
+  <div class="overlay hl-ov" id="overModal" hidden>
+    <div class="modal hl-modal" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+      <div class="hl-over-em" id="overEm">🏆</div>
+      <h2 id="overTitle">경기 종료!</h2>
+      <p class="hl-over-sub" id="overSub">최종 순위 확인</p>
+      <div class="hl-standings" id="standingsBox"></div>
+      <div class="hl-over-btns">
+        <button type="button" class="btn primary big" id="againBtn">🔄 한 판 더!</button>
+        <button type="button" class="btn" id="toEditorBtn">🎨 맵 수정</button>
+        <button type="button" class="btn ghost" id="toLobbyBtn">🏠 로비로</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 🎨 2D 커스텀 맵 에디터 모달 (불투명 고대비) -->
+<div class="overlay hl-ov" id="editorModal" hidden></div>
+
+<script src="../common/gate.js?v=27"></script>
+<script src="../common/cozy.js?v=13"></script>
+<script src="../common/bgm.js?v=1"></script>
+<script src="../common/tutorial.js?v=2"></script>
+<script src="../common/me.js?v=20"></script>
+<script src="../common/rank.js?v=18"></script>
+<script src="../common/arena-mock.js?v=12"></script>
+<script src="../common/arena.js?v=19"></script>
+<script src="../common/arena-ui.js?v=24"></script>
+<script src="../common/social.js?v=2"></script>
+<script src="../common/room-ui.js?v=4"></script>
+<script src="core.js?v=1"></script>
+<script src="editor.js?v=1"></script>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>

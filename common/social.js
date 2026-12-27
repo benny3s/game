@@ -11,6 +11,8 @@
     liar: { emoji: "🕵️", name: "베니 라이어" },
     codenames: { emoji: "🔤", name: "베니 코드네임" },
     neon3d: { emoji: "🏎️", name: "네온 드라이브 3D" },
+    hole: { emoji: "🕳️", name: "베니 홀 시티" },
+    party: { emoji: "🎪", name: "베니 아일랜드 파티" },
     kua: { emoji: "💦", name: "베니 크아" },
     gostop: { emoji: "🎴", name: "고스톱·맞고" },
     seotda: { emoji: "🔥", name: "정통 섯다" },
@@ -37,7 +39,7 @@
     sc: { emoji: "🚀", name: "스타크래프트" },
     pc: { emoji: "🖥️", name: "PC 게임" },
   };
-  const INVITE_GAMES = ["liar", "codenames", "kua", "gostop", "seotda", "poker", "onecard", "cube", "catch", "draw", "genius", "survival", "baduk", "omok", "chess", "janggi", "yut", "billiards", "volley", "land", "nyang", "snake"];
+  const INVITE_GAMES = ["liar", "codenames", "hole", "kua", "gostop", "seotda", "poker", "onecard", "cube", "catch", "draw", "genius", "survival", "baduk", "omok", "chess", "janggi", "yut", "billiards", "volley", "land", "nyang", "snake"];
   const ACT_LABEL = {
     portal: "둘러보기",
     lobby: "대기실",
