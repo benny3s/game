@@ -331,11 +331,11 @@
   }
   // 단계: depth · root(처음 수 후보) · beam · nodes(읽는 양 한도) · noise(점수 흔들림) · rand(아무 수나 둘 확률) · slack
   // nodes 한도는 마감(ms)보다 먼저 걸리게 잡음 — 고급 AI 와 선생님 추천이 같은 한도에서 끝나야 늘 같은 수가 나오고(12-11 '다른 수 1/46'),
-  // 바쁜 PC 에서 GC · 다른 점검에 밀려도 선생님 계산이 200ms 예산 안에 남음 (12-18: 210ms → 4000 에서 2500 으로)
+  // 바쁜 PC 에서 GC · 다른 점검에 밀려도 선생님 계산이 200ms 예산 안에 남음 (12-18: 210ms → 4000 에서 2500 으로 · 12-31 밤 점검 병렬 실행에서 217ms → 2500 에서 1500 으로)
   const TIER = {
     easy: { depth: 1, root: 0, beam: [0, 0], nodes: 4000, noise: 70, rand: 0.3, slack: 0 },
     normal: { depth: 3, root: 8, beam: [0, 0, 5, 5], nodes: 8000, noise: 10, rand: 0.04, slack: 0 },
-    hard: { depth: 5, root: 8, beam: [0, 0, 4, 5, 5, 5], nodes: 2500, noise: 1, rand: 0, slack: 2, ms: 140 },
+    hard: { depth: 5, root: 8, beam: [0, 0, 4, 5, 5, 5], nodes: 1500, noise: 1, rand: 0, slack: 2, ms: 140 },
     coach: { depth: 5, root: 12, beam: [0, 0, 5, 6, 6, 6], nodes: 100000, noise: 0, rand: 0, slack: 45, ms: 170 },
   };
   // 지금 차례의 수들과 값 [[수, 값, 정확한가]] (큰 값부터). include = 꼭 같이 볼 수(들)
